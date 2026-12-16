@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 
 /** The "H" gate mark in public-site colours. Dashboards use BrandMark instead. */
-export function SiteLogo({ className }: { className?: string }) {
+export function SiteLogo({ className, ink = false }: { className?: string; ink?: boolean }) {
   return (
     <Link href="/" className={cn("inline-flex min-h-11 items-center gap-2.5", className)}>
       <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
@@ -13,7 +13,7 @@ export function SiteLogo({ className }: { className?: string }) {
       </svg>
       <span
         translate="no"
-        className="font-display text-[1.625rem] leading-none text-white"
+        className={cn("font-display text-[1.625rem] leading-none max-[379px]:text-[1.375rem]", ink ? "text-(--ink)" : "text-white")}
       >
         IndustryHires
       </span>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Description as SheetDescription, Title as SheetTitle } from "@radix-ui/react-dialog";
 import { SignOut, UserCircle } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -37,6 +37,9 @@ const menuLinks = [
 const yellowButton =
   "inline-flex min-h-11 items-center justify-center rounded-md bg-(--safety-yellow) px-4 text-base font-bold text-(--ink) transition-colors hover:bg-white active:translate-y-px";
 
+const inkButton =
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-(--ink) px-5 text-base font-bold text-white transition-colors hover:bg-(--safety-yellow) hover:text-(--ink) active:translate-y-px";
+
 const menuPrimary =
   "inline-flex min-h-12 items-center justify-center rounded-md bg-(--sign-blue) text-lg font-bold text-white";
 const menuSecondary =
@@ -47,13 +50,40 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeader() {
+/** Slides the header away while scrolling down and brings it back on the way up. */
+function useHideOnScroll(enabled: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = ref.current;
+    if (!enabled || !header) return;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 6) return;
+      header.toggleAttribute("data-hidden", y > last && y > 160);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      header.removeAttribute("data-hidden");
+    };
+  }, [enabled]);
+  return ref;
+}
+
+/** tone="light" is the homepage: no colour bar, and it hides while scrolling down. */
+export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, ready, homePath, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const signedIn = ready && user;
   const closeMenu = () => setMobileOpen(false);
+  const light = tone === "light";
+  const header = useHideOnScroll(light);
+  const primaryButton = light ? inkButton : yellowButton;
+  const quiet = light ? "text-(--ink) hover:bg-black/8" : "text-white hover:bg-(--sign-blue-dark)";
 
   async function handleLogout() {
     await logout();
@@ -62,10 +92,23 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="on-dark sticky top-0 z-40 bg-(--sign-blue) text-white">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-stretch justify-between gap-4 px-4 sm:px-6 lg:h-18 lg:px-8">
+    <header
+      ref={header}
+      className={cn(
+        "sticky top-0 z-40",
+        light
+          ? "bg-(--grid-bg) text-(--ink) transition-transform duration-300 ease-out focus-within:translate-y-0! data-hidden:-translate-y-full"
+          : "on-dark bg-(--sign-blue) text-white",
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto flex h-16 items-stretch justify-between gap-2 px-4 max-[379px]:px-3 sm:gap-4 sm:px-6 lg:h-18",
+          light ? "max-w-[1920px] lg:px-7" : "max-w-[1280px] lg:px-8",
+        )}
+      >
         <div className="flex items-stretch gap-8">
-          <SiteLogo />
+          <SiteLogo ink={light} />
           <nav aria-label="Primary navigation" className="hidden items-stretch md:flex">
             {mainLinks.map((item) => {
               const active = isActive(pathname, item.href);
@@ -79,7 +122,7 @@ export function SiteHeader() {
                     // The current section is a white tab that joins the page below it.
                     active
                       ? "mt-2.5 bg-white pb-2.5 text-(--sign-blue)"
-                      : "text-white hover:bg-(--sign-blue-dark)",
+                      : quiet,
                   )}
                 >
                   {item.label}
@@ -94,7 +137,7 @@ export function SiteHeader() {
             {signedIn ? (
               <>
                 <NotificationBell panelClassName={boardClass} />
-                <Link href={homePath} className={yellowButton}>
+                <Link href={homePath} className={primaryButton}>
                   My dashboard
                 </Link>
                 <DropdownMenu>
@@ -103,7 +146,10 @@ export function SiteHeader() {
                       type="button"
                       data-testid="user-menu-trigger"
                       aria-label={`User account menu: ${user.email}`}
-                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-white/60 px-3 text-base font-medium text-white transition-colors hover:bg-(--sign-blue-dark)"
+                      className={cn(
+                        "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-current/60 px-3 text-base font-medium transition-colors",
+                        quiet,
+                      )}
                     >
                       <UserCircle size={20} aria-hidden="true" />
                       <span className="max-w-[140px] truncate">{user.email}</span>
@@ -131,11 +177,14 @@ export function SiteHeader() {
               <>
                 <Link
                   href="/login"
-                  className="inline-flex min-h-11 items-center rounded-md px-4 text-base font-bold text-white transition-colors hover:bg-(--sign-blue-dark)"
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-full px-4 text-base font-bold transition-colors",
+                    quiet,
+                  )}
                 >
                   Log in
                 </Link>
-                <Link href="/register" className={yellowButton}>
+                <Link href="/register" className={primaryButton}>
                   Register
                 </Link>
               </>
@@ -143,7 +192,7 @@ export function SiteHeader() {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
-            <Link href="/jobs" className={cn(yellowButton, "px-3")}>
+            <Link href="/jobs" className={cn(primaryButton, "px-3! whitespace-nowrap")}>
               Find jobs
             </Link>
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -151,7 +200,10 @@ export function SiteHeader() {
                 <button
                   type="button"
                   aria-label="Open navigation menu"
-                  className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-white/70 px-3 text-base font-bold text-white active:translate-y-px"
+                  className={cn(
+                    "inline-flex min-h-11 cursor-pointer items-center border border-current/70 px-3 text-base font-bold active:translate-y-px",
+                    light ? "rounded-full" : "rounded-md",
+                  )}
                 >
                   Menu
                 </button>

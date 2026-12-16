@@ -1,5 +1,5 @@
 /*
- * Shift Board: the public site's design. See DESIGN.md.
+ * The Line: the public site's design. See DESIGN.md.
  * Everything is scoped to .board so /candidate, /org and /admin keep their own look.
  * Do not move these values to :root or select with :has(.board). Next.js can keep a
  * previous page hidden in the DOM, which would leak this design into the dashboards.
@@ -9,6 +9,10 @@
   --sign-blue-dark: #083b7c;
   --safety-yellow: #ffc20e;
   --ink: #111111;
+
+  /* Homepage grid */
+  --grid-bg: #eceef0;
+  --graphite: #0c0d0f;
 
   /* Surfaces */
   --bg-canvas: #ffffff;
