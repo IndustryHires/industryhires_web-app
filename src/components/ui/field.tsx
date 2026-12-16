@@ -1,60 +1,80 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+"use client";
 
-type FieldProps = {
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
+import { cn } from "@/lib/cn";
+
+const inputBase =
+  "w-full rounded-md border border-border-strong/75 bg-elevated px-3 py-2 text-base sm:text-sm text-text placeholder:text-muted-fg/80 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-60";
+
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  required,
+  children,
+  className,
+}: {
   label: string;
   htmlFor: string;
   hint?: string;
   error?: string;
+  required?: boolean;
   children: ReactNode;
-};
-
-export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
+  className?: string;
+}) {
+  const hintId = hint ? `${htmlFor}-hint` : undefined;
+  const errorId = error ? `${htmlFor}-error` : undefined;
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-semibold text-ink">
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <label
+        htmlFor={htmlFor}
+        className="text-xs font-semibold tracking-tight text-text-secondary"
+      >
         {label}
+        {required && (
+          <span className="ml-0.5 text-danger" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {children}
-      {hint && !error ? <p className="text-xs text-mute">{hint}</p> : null}
-      {error ? (
-        <p className="text-xs font-medium text-danger" role="alert">
+      {hint && !error && (
+        <p id={hintId} className="text-xs text-muted-fg">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} role="alert" className="text-xs font-medium text-danger">
           {error}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }
 
-const controlClass =
-  "min-h-12 w-full rounded-[4px] border-2 border-ink bg-paper-elevated px-3 py-2.5 font-sans text-base text-ink placeholder:text-mute/80 focus-visible:outline-signal disabled:opacity-50";
-
 export function TextInput({
   className = "",
-  ...props
+  ...rest
 }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`${controlClass} ${className}`} {...props} />;
+  return <input className={cn(inputBase, "min-h-10", className)} {...rest} />;
 }
 
-export function TextTextarea({
+export function TextArea({
   className = "",
-  ...props
+  ...rest
 }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      className={`${controlClass} min-h-28 resize-y py-3 ${className}`}
-      {...props}
-    />
-  );
+  return <textarea className={cn(inputBase, "min-h-[104px] py-2.5", className)} {...rest} />;
 }
 
-export function TextSelect({
+export function Select({
   className = "",
-  children,
-  ...props
+  ...rest
 }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select className={`${controlClass} ${className}`} {...props}>
-      {children}
-    </select>
-  );
+  return <select className={cn(inputBase, "min-h-10", className)} {...rest} />;
 }

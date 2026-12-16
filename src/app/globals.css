@@ -1,87 +1,191 @@
 @import "tailwindcss";
 
-:root {
-  /* Color */
-  --paper: #eeeae4;
-  --paper-elevated: #f6f3ed;
-  --mist: #e0dcd4;
-  --ink: #1a1c1e;
-  --mute: #5c6166;
-  --signal: #d97706;
-  --signal-hover: #b45309;
-  --trust: #2f6f4e;
-  --warn: #b8860b;
-  --danger: #a33b2a;
+/* Foundry Ledger — Light-Only Industrial Editorial Design System (WCAG 2.2 AA/AAA) */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
 
-  /* Shape */
-  --radius: 4px;
-  --border-w: 2px;
-  --shadow-hard: 4px 4px 0 var(--ink);
-  --shadow-hard-sm: 2px 2px 0 var(--ink);
+  /* Core Surfaces */
+  --bg-canvas: #f2efe9;       /* Travertine */
+  --bg-surface: #faf9f6;      /* Alabaster */
+  --bg-elevated: #ffffff;     /* Chalk */
+  --bg-subtle: #e5e1d8;       /* Compacted Sand */
+  --bg-admin-rail: #23272a;   /* Deep Basalt (Admin Operations Rail only) */
 
-  /* Motion */
+  /* Hairlines & Structural Rules */
+  --border-subtle: #dfdbd2;
+  --border-strong: #b8b2a6;
+  --graphic-muted: #858b88;   /* Non-text graphics/ticks only */
+
+  /* Ink Hierarchy */
+  --text-primary: #23272a;    /* 13.12:1 on Travertine, 14.30:1 on Alabaster */
+  --text-secondary: #464c50;  /* 7.59:1 AAA */
+  --text-muted: #585f5d;      /* 5.70:1 on Travertine, 6.21:1 on Alabaster */
+
+  /* Primary CTA (Deep Basalt) */
+  --cta-primary: #23272a;
+  --cta-primary-hover: #353b40;
+  --cta-primary-fg: #faf9f6;
+
+  /* Copper Accent System */
+  --accent: #924a25;          /* Burnished Copper (5.67:1 on canvas, 6.18:1 on surface) */
+  --accent-hover: #7a3c1c;
+  --accent-graphic: #b66a43;  /* Raw Copper — strictly non-text graphics, icons & borders */
+  --accent-soft: #f2e5dc;     /* Soft Copper Wash */
+  --accent-soft-fg: #874320;  /* 5.96:1 on Soft Copper Wash */
+  --accent-fg: #ffffff;
+
+  /* Admin Rail Tokens (#23272A ground) */
+  --rail-fg: #f2efe9;         /* 13.12:1 */
+  --rail-muted: #b4bab6;      /* 7.63:1 */
+  --rail-accent: #e29872;     /* 6.43:1 */
+  --rail-border: rgba(242, 239, 233, 0.14);
+
+  /* Semantic Statuses (all >= 6.2:1 AA) */
+  --trust: #245a45;
+  --trust-soft: #e6f1ec;
+  --warn: #7e4e11;
+  --warn-soft: #f9f0df;
+  --danger: #9b2d26;
+  --danger-soft: #fceceb;
+  --neutral-soft: #eae6dd;
+
+  /* Radii & Warm Elevation */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  --shadow-card: 0 1px 2px rgba(35, 39, 42, 0.04), 0 4px 14px rgba(35, 39, 42, 0.03);
+  --shadow-elevated: 0 4px 12px rgba(35, 39, 42, 0.08), 0 16px 36px rgba(35, 39, 42, 0.07);
+
+  /* Crisp Industrial Motion */
   --motion-instant: 80ms;
-  --motion-micro: 140ms;
-  --motion-fast: 200ms;
-  --motion-base: 280ms;
-  --motion-slow: 420ms;
+  --motion-micro: 120ms;
+  --motion-fast: 160ms;
+  --motion-base: 220ms;
+  --motion-slow: 300ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
-  --ease-move: cubic-bezier(0.45, 0, 0.55, 1);
-  --ease-emphasis: cubic-bezier(0.34, 1.15, 0.64, 1);
-  --motion-nudge: 4px;
-  --motion-shift: 12px;
-  --motion-rise: 20px;
-  --stagger-item: 40ms;
-  --stagger-cap: 320ms;
-  --anticipate: 70ms;
 
-  --background: var(--paper);
-  --foreground: var(--ink);
+  /* Legacy alias bindings */
+  --canvas: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-subtle);
+  --line: var(--border-subtle);
+  --text: var(--text-primary);
+  --mute: var(--text-muted);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-paper: var(--paper);
-  --color-paper-elevated: var(--paper-elevated);
-  --color-mist: var(--mist);
-  --color-ink: var(--ink);
-  --color-mute: var(--mute);
-  --color-signal: var(--signal);
-  --color-signal-hover: var(--signal-hover);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-surface-2: var(--bg-subtle);
+  --color-elevated: var(--bg-elevated);
+  --color-admin-rail: var(--bg-admin-rail);
+  --color-border: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-line: var(--border-subtle);
+  --color-graphic-muted: var(--graphic-muted);
+
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-muted-fg: var(--text-muted);
+  --color-mute: var(--text-muted);
+
+  --color-cta: var(--cta-primary);
+  --color-cta-hover: var(--cta-primary-hover);
+  --color-cta-fg: var(--cta-primary-fg);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-graphic: var(--accent-graphic);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-accent-fg: var(--accent-fg);
+
   --color-trust: var(--trust);
+  --color-trust-soft: var(--trust-soft);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-neutral-soft: var(--neutral-soft);
+
   --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
   --font-family-display: var(--font-display);
-  --radius-sm: var(--radius);
-  --radius-md: var(--radius);
-  --radius-lg: var(--radius);
+
+  /* Slightly larger + heavier type for industrial UI readability */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.65rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.8rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.85rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2.1rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.35rem;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 3.25rem;
+  --text-5xl--line-height: 1.1;
+
+  --font-weight-normal: 500;
+  --font-weight-medium: 600;
+  --font-weight-semibold: 650;
+  --font-weight-bold: 700;
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
 }
 
 @layer base {
   html {
-    background: var(--paper);
-    color: var(--ink);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
   }
 
   body {
     min-height: 100%;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--font-body), system-ui, sans-serif;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.65;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--signal) 35%, transparent);
-    color: var(--ink);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--text-primary);
   }
 
   :focus-visible {
-    outline: 2px solid var(--signal);
-    outline-offset: 3px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Ensure sticky headers never obscure focused anchors (WCAG 2.2 2.4.11) */
+  :target,
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    scroll-margin-top: 5rem;
+    scroll-margin-bottom: 5rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -98,22 +202,24 @@
 
 @layer utilities {
   .font-display {
-    font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
   }
 
-  .shadow-hard {
-    box-shadow: var(--shadow-hard);
+  .font-mono-code {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
   }
 
-  .shadow-hard-sm {
-    box-shadow: var(--shadow-hard-sm);
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
-  .border-ink {
-    border: var(--border-w) solid var(--ink);
+  .shadow-card {
+    box-shadow: var(--shadow-card);
   }
 
-  .border-mist {
-    border: var(--border-w) solid var(--mist);
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
   }
 }

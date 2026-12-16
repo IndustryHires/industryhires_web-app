@@ -1,0 +1,239 @@
+name: IndustryHires QA Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-and-build:
+    name: "Job 1: Typecheck, Lint & Production Build"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout frontend
+        uses: actions/checkout@v4
+        with:
+          path: web
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Frontend typecheck
+        working-directory: web
+        run: npm run typecheck
+
+      - name: Frontend lint
+        working-directory: web
+        run: npm run lint
+
+      - name: Frontend production build
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: /api/v1
+          API_PROXY_TARGET: http://127.0.0.1:5001
+        run: npm run build
+
+      - name: Verify no server secrets leaked into client bundle
+        working-directory: web
+        run: |
+          if grep -R -E "DATABASE_URL|ACCESS_TOKEN_SECRET|R2_SECRET_ACCESS_KEY|ChangeMeAdmin123" .next/static; then
+            echo "Secret or seed credential found in .next/static!"
+            exit 1
+          fi
+
+  e2e-responsive-a11y:
+    name: "Job 3: Playwright E2E, Responsive & WCAG 2.2 AA"
+    needs: static-and-build
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.52.0-noble
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: industryhires
+          POSTGRES_PASSWORD: industryhires
+          POSTGRES_DB: industryhires_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout frontend
+        uses: actions/checkout@v4
+        with:
+          path: web
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/IndustryHires
+          path: IndustryHires
+          token: ${{ secrets.BACKEND_REPO_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Install & build backend
+        working-directory: IndustryHires
+        env:
+          DATABASE_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+          DIRECT_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run build
+
+      - name: Run Backend Vitest Suite (Job 2)
+        working-directory: IndustryHires
+        env:
+          DATABASE_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+          DIRECT_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+        run: npm test
+
+      - name: Install & build frontend for test API
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: /api/v1
+          API_PROXY_TARGET: http://127.0.0.1:5001
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Playwright E2E, Responsive & Accessibility suites
+        working-directory: web
+        env:
+          CI: "true"
+          E2E_BACKEND_DIR: ../IndustryHires
+          E2E_DATABASE_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+        run: |
+          npm run test:e2e
+          npm run test:a11y
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 14
+
+  visual-regression:
+    name: "Job 4: Playwright Visual Regression (375/768/1440 x Light/Dark)"
+    needs: static-and-build
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.52.0-noble
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: industryhires
+          POSTGRES_PASSWORD: industryhires
+          POSTGRES_DB: industryhires_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout frontend
+        uses: actions/checkout@v4
+        with:
+          path: web
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/IndustryHires
+          path: IndustryHires
+          token: ${{ secrets.BACKEND_REPO_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Prepare backend & frontend
+        env:
+          DATABASE_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+          DIRECT_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+          NEXT_PUBLIC_API_URL: /api/v1
+          API_PROXY_TARGET: http://127.0.0.1:5001
+        run: |
+          cd IndustryHires && npm ci && npx prisma generate && npx prisma migrate deploy && npm run build
+          cd ../web && npm ci && npm run build
+
+      - name: Run Visual Regression Gate (Strict — no --update-snapshots)
+        working-directory: web
+        env:
+          CI: "true"
+          E2E_BACKEND_DIR: ../IndustryHires
+          E2E_DATABASE_URL: postgresql://industryhires:industryhires@postgres:5432/industryhires_test?schema=public
+        run: npm run test:visual
+
+      - name: Upload visual diff artifacts for human review
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression-diffs
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 14
+
+  performance-lighthouse:
+    name: "Job 5: Lighthouse CI Performance Gate"
+    needs: static-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout frontend
+        uses: actions/checkout@v4
+        with:
+          path: web
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install & build frontend
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: /api/v1
+          API_PROXY_TARGET: http://127.0.0.1:5001
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Lighthouse CI against next start
+        working-directory: web
+        run: |
+          npx next start -p 3000 &
+          SERVER_PID=$!
+          npx wait-on http://localhost:3000 || sleep 5
+          npm run test:perf
+          kill $SERVER_PID || true
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: web/.lighthouseci
+          retention-days: 14

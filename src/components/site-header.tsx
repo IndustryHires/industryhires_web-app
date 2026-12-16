@@ -1,95 +1,228 @@
 "use client";
 
 import Link from "next/link";
-import { List, X } from "@phosphor-icons/react";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  ArrowRight,
+  List,
+  SignOut,
+  UserCircle,
+} from "@phosphor-icons/react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
-import { duration, ease } from "@/lib/motion";
+import { NotificationBell } from "@/components/ui/notification-bell";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetHeader, SheetTrigger } from "@/components/ui/sheet";
+import { cn } from "@/lib/cn";
 
-const links = [
-  { href: "/jobs", label: "Open roles" },
-  { href: "/employers", label: "For employers" },
-  { href: "/register", label: "Sign up" },
-  { href: "/login", label: "Log in" },
+const publicLinks = [
+  { href: "/", label: "Home" },
+  { href: "/jobs", label: "Search Jobs" },
+  { href: "/candidates", label: "Candidates" },
+  { href: "/companies", label: "Companies" },
+  { href: "/agencies", label: "Recruitment Agencies" },
 ];
 
+export { BrandMark };
+
 export function SiteHeader() {
-  const [open, setOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, ready, homePath, logout } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  async function handleLogout() {
+    await logout();
+    setMobileOpen(false);
+    router.push("/");
+  }
 
   return (
-    <header className="relative z-40 border-b-2 border-ink bg-paper/90 backdrop-blur-[2px]">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <Link
-          href="/"
-          className="font-display text-xl font-extrabold tracking-tight text-ink sm:text-2xl"
-        >
-          IndustryHires
-        </Link>
-
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="min-h-12 rounded-[4px] px-3 py-3 text-sm font-medium text-ink/90 hover:bg-mist/70"
-            >
-              {link.label}
-            </Link>
-          ))}
-          <Button className="ml-2" asChild>
-            <Link href="/jobs">Browse roles</Link>
-          </Button>
-        </nav>
-
-        <button
-          type="button"
-          className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-[4px] border-2 border-ink bg-paper-elevated md:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
-          {open ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
-        </button>
-      </div>
-
-      <AnimatePresence>
-        {open ? (
-          <motion.nav
-            id="mobile-nav"
-            aria-label="Mobile"
-            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={
-              reduceMotion
-                ? { opacity: 0 }
-                : { height: 0, opacity: 0, transition: { duration: duration.fast * 0.75, ease: ease.in } }
-            }
-            transition={{ duration: duration.fast, ease: ease.out }}
-            className="overflow-hidden border-t-2 border-ink md:hidden"
-          >
-            <div className="flex flex-col gap-1 px-4 py-3">
-              {links.map((link) => (
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-6 xl:gap-8">
+          <BrandMark href="/" />
+          <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex">
+            {publicLinks.map((item) => {
+              const active =
+                pathname === item.href ||
+                (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+              return (
                 <Link
-                  key={link.href}
-                  href={link.href}
-                  className="min-h-12 rounded-[4px] px-3 py-3 text-base font-medium"
-                  onClick={() => setOpen(false)}
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors xl:px-3",
+                    active
+                      ? "text-accent after:absolute after:inset-x-2.5 after:-bottom-[13px] xl:after:inset-x-3 after:h-[2px] after:bg-accent"
+                      : "text-text-secondary hover:bg-subtle/60 hover:text-text",
+                  )}
                 >
-                  {link.label}
+                  {item.label}
                 </Link>
-              ))}
-              <Button className="mt-2 w-full" asChild>
-                <Link href="/jobs" onClick={() => setOpen(false)}>
-                  Browse roles
-                </Link>
-              </Button>
-            </div>
-          </motion.nav>
-        ) : null}
-      </AnimatePresence>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 lg:flex">
+            {ready && user ? (
+              <>
+                <NotificationBell />
+                <Button asChild size="sm" variant="primary">
+                  <Link href={homePath}>
+                    Open Portal
+                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      data-testid="user-menu-trigger"
+                      aria-label={`User account menu: ${user.email}`}
+                      className="inline-flex h-9 items-center gap-2 rounded-md border border-border-strong/75 bg-elevated px-2.5 text-xs font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-subtle/60 hover:text-text cursor-pointer"
+                    >
+                      <UserCircle size={18} weight="duotone" aria-hidden="true" />
+                      <span className="max-w-[140px] truncate">{user.email}</span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <div className="px-2.5 py-2">
+                      <p className="truncate text-xs font-semibold text-text">
+                        {user.email}
+                      </p>
+                      <p className="font-mono-code text-[11px] text-muted-fg">
+                        {user.role.replace(/_/g, " ")}
+                      </p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => router.push(homePath)}>
+                      Portal Home
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleLogout}>
+                      <SignOut size={15} aria-hidden="true" />
+                      Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : (
+              <>
+                <Button asChild size="sm" variant="ghost">
+                  <Link href="/login">Login</Link>
+                </Button>
+                <Button asChild size="sm" variant="primary">
+                  <Link href="/register">Register</Link>
+                </Button>
+              </>
+            )}
+          </div>
+
+          <div className="lg:hidden">
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Open navigation menu"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border-strong/70 bg-elevated text-text hover:bg-subtle/60 cursor-pointer"
+                >
+                  <List size={20} weight="bold" aria-hidden="true" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="right">
+                <SheetHeader title="Navigation" description="IndustryHires Gujarat" />
+                <nav
+                  aria-label="Mobile navigation"
+                  className="flex flex-1 flex-col justify-between p-4"
+                >
+                  <ul className="space-y-1">
+                    {publicLinks.map((item) => {
+                      const active = pathname === item.href;
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            className={cn(
+                              "flex min-h-11 items-center rounded-md px-3.5 text-sm font-medium",
+                              active
+                                ? "bg-accent-soft text-accent-soft-fg"
+                                : "text-text-secondary hover:bg-subtle/70 hover:text-text",
+                            )}
+                          >
+                            {item.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  <div className="space-y-2 border-t border-border pt-4">
+                    {ready && user ? (
+                      <>
+                        <p className="truncate px-1 text-xs text-muted-fg">
+                          Signed in as {user.email}
+                        </p>
+                        <Button asChild className="w-full" size="md">
+                          <Link
+                            href={homePath}
+                            onClick={() => setMobileOpen(false)}
+                          >
+                            Open Portal
+                          </Link>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="w-full"
+                          onClick={handleLogout}
+                        >
+                          Sign out
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button asChild className="w-full" size="md">
+                          <Link
+                            href="/register"
+                            onClick={() => setMobileOpen(false)}
+                          >
+                            Register
+                          </Link>
+                        </Button>
+                        <Button
+                          asChild
+                          variant="secondary"
+                          className="w-full"
+                          size="md"
+                        >
+                          <Link
+                            href="/login"
+                            onClick={() => setMobileOpen(false)}
+                          >
+                            Login
+                          </Link>
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </nav>
+              </SheetContent>
+            </Sheet>
+          </div>
+        </div>
+      </div>
     </header>
   );
 }

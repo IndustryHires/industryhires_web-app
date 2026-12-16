@@ -1,106 +1,146 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useAuth } from "@/components/auth/auth-provider";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Eye, EyeSlash } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Field, TextInput } from "@/components/ui/field";
 import { login } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { homeForRole } from "@/lib/api/session";
 
-export default function LoginPage() {
-  const router = useRouter();
-  const { setSession } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+  password: z.string().min(1, "Enter your password."),
+});
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!email || !password) {
-      setError("Enter email and password.");
-      return;
-    }
-    setPending(true);
+type LoginValues = z.infer<typeof loginSchema>;
+
+function safeNextPath(raw: string | null) {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
+  return raw;
+}
+
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { setSession } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  async function onSubmit(values: LoginValues) {
+    setServerError(null);
     try {
-      const session = await login(email.trim(), password);
+      const session = await login(values.email, values.password);
       setSession(session);
-      router.push(homeForRole(session.user.role));
+      toast.success("Signed in successfully.");
+      const next = safeNextPath(searchParams.get("next"));
+      router.replace(next ?? homeForRole(session.user.role));
     } catch (err) {
-      setError(
+      setServerError(
         err instanceof ApiError
           ? err.message
-          : "Could not sign in. Is the API running?",
+          : "Unable to sign in right now. Please try again.",
       );
-    } finally {
-      setPending(false);
     }
   }
 
   return (
-    <AuthShell
-      title="Log in"
-      description="Candidates, employers and admins use the same door — we route you by account."
-    >
-      <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
-        <Field label="Email" htmlFor="email">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      {serverError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
+        >
+          {serverError}
+        </div>
+      )}
+
+      <Field label="Email address" htmlFor="login-email" error={errors.email?.message} required>
+        <TextInput
+          id="login-email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@company.com"
+          aria-invalid={Boolean(errors.email)}
+          {...register("email")}
+        />
+      </Field>
+
+      <Field label="Password" htmlFor="login-password" error={errors.password?.message} required>
+        <div className="relative">
           <TextInput
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@plantmail.in"
-          />
-        </Field>
-        <Field label="Password" htmlFor="password">
-          <TextInput
-            id="password"
-            name="password"
-            type="password"
+            id="login-password"
+            type={showPassword ? "text" : "password"}
             autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="Enter your password"
+            className="pr-10"
+            aria-invalid={Boolean(errors.password)}
+            {...register("password")}
           />
-        </Field>
-        {error ? (
-          <p className="text-sm font-medium text-danger" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" className="w-full" disabled={pending}>
-          {pending ? "Signing in…" : "Sign in"}
-        </Button>
-      </form>
-      <div className="mt-6 space-y-2 text-sm">
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((v) => !v)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded text-muted-fg hover:text-text cursor-pointer"
+          >
+            {showPassword ? (
+              <EyeSlash size={16} aria-hidden="true" />
+            ) : (
+              <Eye size={16} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </Field>
+
+      <div className="flex items-center justify-end">
+        <Link
+          href="/forgot-password"
+          className="text-xs font-medium text-accent hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
+
+      <Button type="submit" loading={isSubmitting} className="w-full" size="lg">
+        Sign in
+      </Button>
+    </form>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <AuthShell
+      title="Sign in to IndustryHires"
+      subtitle="Access your candidate, employer, agency, or admin workspace."
+      footer={
         <p>
-          <Link
-            href="/forgot-password"
-            className="font-semibold underline-offset-4 hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </p>
-        <p className="text-mute">
-          New here?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-ink underline-offset-4 hover:underline"
-          >
+          New to IndustryHires?{" "}
+          <Link href="/register" className="font-semibold text-accent underline underline-offset-2">
             Create an account
           </Link>
         </p>
-        <p className="pt-2 text-xs text-mute">
-          Seed admin: <code>admin@industryhires.local</code> (password from API seed).
-        </p>
-      </div>
+      }
+    >
+      <Suspense fallback={<div className="h-56 animate-pulse rounded-lg bg-subtle" />}>
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   );
 }

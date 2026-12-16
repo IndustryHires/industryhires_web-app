@@ -2,166 +2,114 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { PageHeader } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
-import { Field, TextInput, TextSelect, TextTextarea } from "@/components/ui/field";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { JobForm, type JobFormSubmission } from "@/components/org/job-form";
+import { ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
+import { getMyOrganization } from "@/lib/api/organizations";
+import { getTaxonomies } from "@/lib/api/taxonomy";
+import { createOrgJob, submitOrgJob } from "@/lib/api/jobs";
 import { ApiError } from "@/lib/api/client";
-import { createOrgJob } from "@/lib/api/jobs";
-import { fetchTaxonomies } from "@/lib/api/taxonomy";
-import type { TaxonomyBundle } from "@/lib/api/types";
 
 export default function NewOrgJobPage() {
   const router = useRouter();
-  const [tax, setTax] = useState<TaxonomyBundle | null>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchTaxonomies(controller.signal)
-      .then(setTax)
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setError("Could not load locations and taxonomies.");
-      });
-    return () => controller.abort();
-  }, []);
+  const orgQuery = useQuery({
+    queryKey: ["org", "me"],
+    queryFn: ({ signal }) => getMyOrganization(signal),
+  });
+  const taxQuery = useQuery({
+    queryKey: ["taxonomies"],
+    queryFn: ({ signal }) => getTaxonomies(signal),
+  });
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    const data = new FormData(e.currentTarget);
-    const title = String(data.get("title") || "").trim();
-    const description = String(data.get("description") || "").trim();
-    const locationId = String(data.get("locationId") || "") || undefined;
-    const departmentId = String(data.get("departmentId") || "") || undefined;
-    const industryId = String(data.get("industryId") || "") || undefined;
-    const experienceMinYears = Number(data.get("experienceMinYears") || 0);
-    const experienceMaxYears = Number(data.get("experienceMaxYears") || 0);
+  const createMutation = useMutation({
+    mutationFn: async ({ payload, submitAfterSave }: JobFormSubmission) => {
+      const created = await createOrgJob(payload);
+      if (!submitAfterSave) {
+        return { created, submitted: false as const };
+      }
+      try {
+        await submitOrgJob(created.id);
+        return { created, submitted: true as const };
+      } catch (err) {
+        // Draft exists — send the user to the detail page so a retry
+        // doesn't create a duplicate job.
+        queryClient.invalidateQueries({ queryKey: ["org", "jobs"] });
+        toast.error(
+          err instanceof ApiError
+            ? `${err.message} Draft saved — finish required fields and submit from the job page.`
+            : "Draft saved, but submit for review failed. Finish it from the job page.",
+        );
+        router.push(`/org/jobs/${created.id}`);
+        throw err;
+      }
+    },
+    onSuccess: ({ created, submitted }) => {
+      queryClient.invalidateQueries({ queryKey: ["org", "jobs"] });
+      toast.success(
+        submitted
+          ? "Job created and submitted for admin moderation."
+          : "Job draft saved.",
+      );
+      router.push(`/org/jobs/${created.id}`);
+    },
+    onError: (err) => {
+      // Submit-after-create failures already navigate + toast above.
+      if (
+        err instanceof ApiError &&
+        /Draft saved/i.test(err.message)
+      ) {
+        return;
+      }
+      // Only toast create failures that never produced a job id.
+      if (!(err instanceof Error && /Draft saved/i.test(String(err)))) {
+        toast.error(
+          err instanceof ApiError ? err.message : "Unable to save job.",
+        );
+      }
+    },
+  });
 
-    if (title.length < 2 || description.length < 10) {
-      setError("Title and a fuller description are required.");
-      return;
-    }
-
-    setPending(true);
-    try {
-      const job = await createOrgJob({
-        title,
-        designation: title,
-        description,
-        locationId,
-        departmentId,
-        industryId,
-        experienceMinYears: Number.isFinite(experienceMinYears)
-          ? experienceMinYears
-          : undefined,
-        experienceMaxYears: Number.isFinite(experienceMaxYears)
-          ? experienceMaxYears
-          : undefined,
-        employmentType: "FULL_TIME",
-        openings: 1,
-      });
-      router.push(`/org/jobs/${job.id}`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save draft.");
-    } finally {
-      setPending(false);
-    }
+  if (orgQuery.isLoading || taxQuery.isLoading) return <ListSkeleton rows={3} />;
+  if (orgQuery.isError || !orgQuery.data || !taxQuery.data) {
+    return (
+      <ErrorPanel
+        message="Unable to load job composer."
+        onRetry={() => {
+          orgQuery.refetch();
+          taxQuery.refetch();
+        }}
+      />
+    );
   }
 
   return (
-    <>
-      <PageHeader
-        eyebrow="New job"
-        title="Draft a role"
-        description="Saved as DRAFT. Submit for review from the job manage screen after your org is verified."
-        actions={
-          <Button variant="secondary" asChild>
-            <Link href="/org/jobs">Cancel</Link>
-          </Button>
-        }
+    <div className="space-y-6">
+      <div>
+        <Link
+          href="/org/jobs"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-fg hover:text-text"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          Back to Jobs
+        </Link>
+        <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-text">
+          Create a new role
+        </h1>
+        <p className="mt-1 text-sm text-muted-fg">
+          Specify industrial requirements clearly so IndustryHires can screen applicants accurately.
+        </p>
+      </div>
+
+      <JobForm
+        org={orgQuery.data.organization}
+        taxonomies={taxQuery.data}
+        submitting={createMutation.isPending}
+        onSubmit={(data) => createMutation.mutate(data)}
       />
-      <form
-        className="max-w-2xl space-y-4 rounded-[4px] border-2 border-ink bg-paper-elevated p-6 shadow-hard-sm"
-        onSubmit={onSubmit}
-      >
-        <Field label="Job title" htmlFor="title">
-          <TextInput
-            id="title"
-            name="title"
-            required
-            placeholder="Shift Supervisor — Batch Production"
-          />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Location" htmlFor="locationId">
-            <TextSelect id="locationId" name="locationId">
-              <option value="">Select belt</option>
-              {tax?.locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
-          <Field label="Department" htmlFor="departmentId">
-            <TextSelect id="departmentId" name="departmentId">
-              <option value="">Select department</option>
-              {tax?.departments.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
-          <Field label="Industry" htmlFor="industryId">
-            <TextSelect id="industryId" name="industryId">
-              <option value="">Select industry</option>
-              {tax?.industries.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
-          <Field label="Experience min (years)" htmlFor="experienceMinYears">
-            <TextInput
-              id="experienceMinYears"
-              name="experienceMinYears"
-              type="number"
-              min={0}
-              defaultValue={2}
-            />
-          </Field>
-          <Field label="Experience max (years)" htmlFor="experienceMaxYears">
-            <TextInput
-              id="experienceMaxYears"
-              name="experienceMaxYears"
-              type="number"
-              min={0}
-              defaultValue={6}
-            />
-          </Field>
-        </div>
-        <Field label="Description" htmlFor="description">
-          <TextTextarea
-            id="description"
-            name="description"
-            required
-            placeholder="What the person owns on-site…"
-          />
-        </Field>
-        {error ? (
-          <p className="text-sm font-medium text-danger" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" disabled={pending || !tax}>
-          {pending ? "Saving draft…" : "Save draft"}
-        </Button>
-      </form>
-    </>
+    </div>
   );
 }

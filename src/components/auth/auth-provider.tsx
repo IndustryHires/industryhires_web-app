@@ -8,11 +8,13 @@ import {
   useMemo,
   useState,
 } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { logout as apiLogout, fetchMe } from "@/lib/api/auth";
 import { refreshSession } from "@/lib/api/client";
 import {
   clearSession,
   homeForRole,
+  readBrowserCookie,
   readSession,
   writeSession,
 } from "@/lib/api/session";
@@ -73,7 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         }
-      } else {
+      } else if (readBrowserCookie("ih_csrf")) {
+        // Only attempt silent refresh when an active CSRF session cookie is present.
         const refreshed = await refreshSession();
         if (!cancelled && refreshed) setUser(refreshed.user);
       }
@@ -114,22 +117,49 @@ export function RequireAuth({
   children: React.ReactNode;
 }) {
   const { user, ready, homePath } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      window.location.href = "/login";
+      const next = pathname && pathname !== "/login" ? `?next=${encodeURIComponent(pathname)}` : "";
+      router.replace(`/login${next}`);
       return;
     }
     if (roles && !roles.includes(user.role)) {
-      window.location.href = homePath;
+      router.replace(homePath);
     }
-  }, [ready, user, roles, homePath]);
+  }, [ready, user, roles, homePath, router, pathname]);
 
-  if (!ready) {
-    return <p className="text-mute">Checking session…</p>;
-  }
-  if (!user) return null;
-  if (roles && !roles.includes(user.role)) return null;
-  return <>{children}</>;
+  const authorized =
+    ready && Boolean(user) && (!roles || roles.includes(user.role));
+
+  // After the session resolves, redirect targets render nothing.
+  if (ready && !authorized) return null;
+
+  // Keep `children` in the tree while verifying so Next.js Instant can validate
+  // the page segment. Hide them until auth is confirmed to avoid a flash.
+  return (
+    <>
+      {!ready && (
+        <div
+          className="flex min-h-[40vh] items-center justify-center p-8"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex items-center gap-3 text-sm text-muted-fg">
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent"
+            />
+            Verifying session…
+          </div>
+        </div>
+      )}
+      <div hidden={!ready} aria-hidden={!ready}>
+        {children}
+      </div>
+    </>
+  );
 }

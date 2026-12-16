@@ -1,316 +1,199 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, MapPin, WarningCircle, Briefcase } from "@phosphor-icons/react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ApiError } from "@/lib/api/client";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  Briefcase,
+  MapPin,
+  SealCheck,
+} from "@phosphor-icons/react";
 import { listPublicJobs } from "@/lib/api/jobs";
 import type { PublicJob } from "@/lib/api/types";
-import { jobExperienceLabel, jobLocationLabel } from "@/lib/jobs-format";
-import { distance, duration, ease, staggerDelay } from "@/lib/motion";
-import type { FeaturedState } from "@/lib/mock/featured-jobs";
+import {
+  employmentTypeLabel,
+  jobExperienceLabel,
+  jobLocationLabel,
+  jobSalaryLabel,
+} from "@/lib/jobs-format";
+import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-panel";
+import { Button } from "@/components/ui/button";
 
-type Status = "loading" | "ok" | "empty" | "error";
+export function FeaturedJobs({ initialJobs }: { initialJobs?: PublicJob[] }) {
+  const searchParams = useSearchParams();
+  const mode = searchParams.get("featured"); // Preserve QA hook: ?featured=empty|error
 
-type FeaturedJobsProps = {
-  initialState: FeaturedState;
-};
+  const jobsQuery = useQuery({
+    queryKey: ["public-jobs", "featured"],
+    queryFn: ({ signal }) =>
+      listPublicJobs({ page: 1, limit: 6 }, signal).then((r) => r.data),
+    initialData: initialJobs && initialJobs.length > 0 ? initialJobs : undefined,
+    enabled: mode !== "empty" && mode !== "error",
+  });
 
-export function FeaturedJobs({ initialState }: FeaturedJobsProps) {
-  const reduceMotion = useReducedMotion();
-  const [status, setStatus] = useState<Status>("loading");
-  const [jobs, setJobs] = useState<PublicJob[]>([]);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let showSkeletonTimer: ReturnType<typeof setTimeout> | null = null;
-    let minSkeletonTimer: ReturnType<typeof setTimeout> | null = null;
-    let skeletonVisible = false;
-    let settled = false;
-
-    setStatus("loading");
-    setErrorMessage(null);
-    const started = Date.now();
-
-    showSkeletonTimer = setTimeout(() => {
-      if (!settled) skeletonVisible = true;
-    }, 180);
-
-    (async () => {
-      try {
-        if (initialState === "error") {
-          await delay(500, controller.signal);
-          throw new Error("Could not load openings. Check your connection and try again.");
-        }
-        if (initialState === "empty") {
-          await delay(500, controller.signal);
-          if (controller.signal.aborted) return;
-          settled = true;
-          setJobs([]);
-          setStatus("empty");
-          return;
-        }
-
-        const res = await listPublicJobs({ page: 1, limit: 4 }, controller.signal);
-        const elapsed = Date.now() - started;
-        if (skeletonVisible) {
-          const remaining = Math.max(0, 240 - (elapsed - 180));
-          await new Promise<void>((resolve) => {
-            minSkeletonTimer = setTimeout(resolve, remaining);
-          });
-        }
-        if (controller.signal.aborted) return;
-        settled = true;
-        setJobs(res.data);
-        setStatus(res.data.length === 0 ? "empty" : "ok");
-      } catch (err: unknown) {
-        if (controller.signal.aborted) return;
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        settled = true;
-        setJobs([]);
-        setErrorMessage(
-          err instanceof ApiError || err instanceof Error
-            ? err.message
-            : "Could not load openings. Try again.",
-        );
-        setStatus("error");
-      }
-    })();
-
-    return () => {
-      settled = true;
-      controller.abort();
-      if (showSkeletonTimer) clearTimeout(showSkeletonTimer);
-      if (minSkeletonTimer) clearTimeout(minSkeletonTimer);
-    };
-  }, [initialState, reloadKey]);
+  const isError = mode === "error" || (mode !== "empty" && jobsQuery.isError);
+  const isLoading = mode !== "empty" && mode !== "error" && jobsQuery.isLoading;
+  const jobs = mode === "empty" ? [] : (jobsQuery.data ?? []);
+  const errorMsg =
+    mode === "error"
+      ? "Unable to load featured openings right now."
+      : jobsQuery.error instanceof Error
+        ? jobsQuery.error.message
+        : "Unable to load roles.";
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-      <div className="flex flex-col gap-4 border-b-2 border-ink pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-mute">
-            Live from the belts
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            Featured openings
-          </h2>
-          <p className="mt-2 text-base text-mute">
-            Fresh plant roles with screening already in the loop — not a scrapyard of expired ads.
-          </p>
+    <section className="bg-canvas py-16 lg:py-20">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.07em] text-accent">
+              Live Openings
+            </p>
+            <h2 className="mt-2 font-display text-3xl leading-[1.12] text-text sm:text-4xl">
+              Latest Industrial Jobs
+            </h2>
+          </div>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/jobs">
+              View all open roles
+              <ArrowRight size={14} weight="bold" aria-hidden="true" />
+            </Link>
+          </Button>
         </div>
-        <Link
-          href="/jobs"
-          className="inline-flex min-h-12 items-center gap-2 self-start text-sm font-semibold text-ink underline-offset-4 hover:underline sm:self-auto"
-        >
-          View all roles
-          <ArrowRight size={16} weight="bold" aria-hidden />
-        </Link>
-      </div>
 
-      <div className="mt-8" aria-live="polite" aria-busy={status === "loading"}>
-        <AnimatePresence mode="wait">
-          {status === "loading" ? (
-            <motion.div
-              key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: duration.micro }}
-            >
-              <FeaturedSkeleton />
-            </motion.div>
-          ) : null}
+        <div className="mt-8">
+          {isLoading && <TableSkeleton rows={5} cols={4} />}
 
-          {status === "error" ? (
-            <motion.div
-              key="error"
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -distance.shift }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: duration.fast, ease: ease.out }}
-            >
-              <FeaturedError
-                message={errorMessage}
-                onRetry={() => setReloadKey((k) => k + 1)}
-              />
-            </motion.div>
-          ) : null}
+          {isError && (
+            <ErrorPanel
+              title="Could not load featured openings"
+              message={errorMsg}
+              onRetry={() => jobsQuery.refetch()}
+            />
+          )}
 
-          {status === "empty" ? (
-            <motion.div
-              key="empty"
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: distance.rise }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: duration.base, ease: ease.out }}
-            >
-              <FeaturedEmpty />
-            </motion.div>
-          ) : null}
+          {!isLoading && !isError && jobs.length === 0 && (
+            <EmptyPanel
+              title="No published openings right now"
+              body="New verified chemical and manufacturing roles appear here as soon as admin moderation clears them. Create your candidate profile or explore the directory."
+              action={
+                <Button asChild size="sm">
+                  <Link href="/register?role=candidate">
+                    Create candidate profile
+                  </Link>
+                </Button>
+              }
+            />
+          )}
 
-          {status === "ok" ? (
-            <motion.ul
-              key="ok"
-              className="grid gap-4 md:grid-cols-2"
-              initial="hidden"
-              animate="show"
-              variants={{
-                hidden: {},
-                show: {
-                  transition: { staggerChildren: reduceMotion ? 0 : 0.04 },
-                },
-              }}
-            >
-              {jobs.map((job, index) => (
-                <motion.li
-                  key={job.id}
-                  variants={{
-                    hidden: reduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, y: distance.shift },
-                    show: {
-                      opacity: 1,
-                      y: 0,
-                      transition: reduceMotion
-                        ? { duration: duration.micro }
-                        : {
-                            duration: duration.base,
-                            ease: ease.out,
-                            delay: staggerDelay(index),
-                          },
-                    },
-                  }}
-                >
-                  <JobRow job={job} />
-                </motion.li>
-              ))}
-            </motion.ul>
-          ) : null}
-        </AnimatePresence>
+          {!isLoading && !isError && jobs.length > 0 && (
+            <div className="overflow-hidden rounded-xl border border-border bg-surface">
+              {/* Desktop Ledger Column Header (lg+) */}
+              <div
+                aria-hidden="true"
+                className="hidden border-b border-border bg-subtle/55 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-fg lg:grid lg:grid-cols-[2.4fr_1fr_0.9fr_1.1fr_0.55fr] lg:items-center lg:gap-4"
+              >
+                <span>Role &amp; Organization</span>
+                <span>Corridor</span>
+                <span>Experience</span>
+                <span>Compensation / Type</span>
+                <span className="text-right">Inspect</span>
+              </div>
+
+              {/* Single-DOM Responsive Hairline Ledger Rows */}
+              <ul className="divide-y divide-border">
+                {jobs.map((job) => {
+                  const salary = jobSalaryLabel(job);
+                  const isAgency = job.organization?.type === "AGENCY";
+                  return (
+                    <li key={job.id}>
+                      <Link
+                        href={`/jobs/${job.id}`}
+                        className="group block px-4 py-4 transition-colors hover:bg-elevated sm:px-5 lg:grid lg:grid-cols-[2.4fr_1fr_0.9fr_1.1fr_0.55fr] lg:items-center lg:gap-4"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-start justify-between gap-2 lg:block">
+                            <h3 className="text-sm font-semibold text-text transition-colors group-hover:text-accent sm:text-[15px]">
+                              {job.title}
+                            </h3>
+                            <span className="shrink-0 rounded-full border border-border bg-canvas px-2 py-0.5 text-[11px] font-medium text-text-secondary lg:hidden">
+                              {employmentTypeLabel(job.employmentType)}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-fg">
+                            {job.organization?.verificationStatus === "VERIFIED" && (
+                              <SealCheck
+                                size={14}
+                                weight="fill"
+                                className="shrink-0 text-trust"
+                                aria-label="Verified employer"
+                              />
+                            )}
+                            <span className="truncate">
+                              {job.organization?.name ?? "Verified Employer"}
+                            </span>
+                            {isAgency && (
+                              <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-soft-fg">
+                                Mandated Agency
+                              </span>
+                            )}
+                            {job.department?.name && (
+                              <span className="hidden sm:inline">
+                                · {job.department.name}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary lg:mt-0 lg:contents">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin
+                              size={13}
+                              className="text-muted-fg lg:hidden"
+                              aria-hidden="true"
+                            />
+                            {jobLocationLabel(job)}
+                          </span>
+
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Briefcase
+                              size={13}
+                              className="text-muted-fg lg:hidden"
+                              aria-hidden="true"
+                            />
+                            {jobExperienceLabel(job)}
+                          </span>
+
+                          <div className="ml-auto lg:ml-0">
+                            <p
+                              className={
+                                salary
+                                  ? "text-xs font-semibold text-trust tabular-nums"
+                                  : "text-xs text-muted-fg"
+                              }
+                            >
+                              {salary ?? "Undisclosed"}
+                            </p>
+                            <p className="hidden text-[11px] text-muted-fg lg:block">
+                              {employmentTypeLabel(job.employmentType)}
+                            </p>
+                          </div>
+
+                          <span className="hidden items-center justify-end gap-1 text-xs font-semibold text-accent group-hover:text-accent-hover lg:inline-flex">
+                            View
+                            <ArrowRight size={13} weight="bold" aria-hidden="true" />
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
-}
-
-function JobRow({ job }: { job: PublicJob }) {
-  return (
-    <Link
-      href={`/jobs/${job.id}`}
-      className="block h-full rounded-[4px] border-2 border-ink bg-paper-elevated p-5 shadow-hard-sm transition-[box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--ease-out)] hover:shadow-hard focus-visible:outline-signal sm:p-6"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mute">
-            {job.industry?.name ?? "Industry"} · {job.department?.name ?? "Department"}
-          </p>
-          <h3 className="mt-2 font-display text-xl font-bold leading-snug tracking-tight text-ink">
-            {job.title}
-          </h3>
-          <p className="mt-1 text-sm font-medium text-ink/80">
-            {job.organization?.name ?? "Organisation"}
-          </p>
-        </div>
-        <span className="shrink-0 rounded-[4px] border-2 border-trust px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-trust">
-          Screened
-        </span>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-mute">
-        <span className="inline-flex items-center gap-1.5">
-          <MapPin size={16} weight="bold" aria-hidden />
-          {jobLocationLabel(job)}
-        </span>
-        <span>{jobExperienceLabel(job)}</span>
-      </div>
-    </Link>
-  );
-}
-
-function FeaturedSkeleton() {
-  return (
-    <ul className="grid gap-4 md:grid-cols-2" aria-hidden>
-      {Array.from({ length: 4 }).map((_, i) => (
-        <li
-          key={i}
-          className="h-[168px] rounded-[4px] border-2 border-mist bg-paper-elevated p-5"
-        >
-          <div className="h-3 w-28 animate-pulse rounded-[4px] bg-mist" />
-          <div className="mt-4 h-6 max-w-[260px] w-3/4 animate-pulse rounded-[4px] bg-mist" />
-          <div className="mt-3 h-4 w-40 animate-pulse rounded-[4px] bg-mist" />
-          <div className="mt-8 h-4 w-48 animate-pulse rounded-[4px] bg-mist" />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function FeaturedEmpty() {
-  return (
-    <div className="rounded-[4px] border-2 border-ink bg-paper-elevated p-8 shadow-hard sm:p-10">
-      <Briefcase size={28} weight="bold" className="text-ink" aria-hidden />
-      <h3 className="mt-4 font-display text-2xl font-bold tracking-tight">
-        No featured openings right now
-      </h3>
-      <p className="mt-2 max-w-md text-mute">
-        No published jobs on the API yet — post a role as an employer, then publish it from admin.
-      </p>
-      <Button className="mt-6" asChild>
-        <Link href="/jobs">
-          Browse all roles
-          <ArrowRight size={18} weight="bold" aria-hidden />
-        </Link>
-      </Button>
-    </div>
-  );
-}
-
-function FeaturedError({
-  message,
-  onRetry,
-}: {
-  message: string | null;
-  onRetry: () => void;
-}) {
-  return (
-    <div
-      role="alert"
-      className="rounded-[4px] border-2 border-danger bg-paper-elevated p-8 shadow-hard sm:p-10"
-    >
-      <WarningCircle size={28} weight="bold" className="text-danger" aria-hidden />
-      <h3 className="mt-4 font-display text-2xl font-bold tracking-tight">
-        Couldn’t load openings
-      </h3>
-      <p className="mt-2 max-w-md text-mute">
-        {message ?? "Something went wrong talking to the board."}
-      </p>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <Button onClick={onRetry}>Try again</Button>
-        <Button variant="secondary" asChild>
-          <Link href="/jobs">Go to job board</Link>
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function delay(ms: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException("Aborted", "AbortError"));
-      return;
-    }
-    const id = setTimeout(() => resolve(), ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(id);
-        reject(new DOMException("Aborted", "AbortError"));
-      },
-      { once: true },
-    );
-  });
 }

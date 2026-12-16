@@ -10,12 +10,37 @@ import type { ApiEnvelope, ApiErrorBody, AuthSessionPayload } from "@/lib/api/ty
 export class ApiError extends Error {
   status: number;
   code?: string;
+  details?: unknown;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, details?: unknown) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
+}
+
+function formatApiErrorMessage(
+  statusText: string,
+  err: ApiErrorBody | null,
+): string {
+  const base =
+    err?.error?.message || err?.message || statusText || "Request failed";
+  const details = err?.error?.details;
+  if (
+    details &&
+    typeof details === "object" &&
+    "missing" in details &&
+    Array.isArray((details as { missing: unknown }).missing)
+  ) {
+    const missing = (details as { missing: unknown[] }).missing
+      .map(String)
+      .filter(Boolean);
+    if (missing.length > 0) {
+      return `${base}: ${missing.join(", ")}`;
+    }
+  }
+  return base;
 }
 
 type RequestOptions = {
@@ -130,8 +155,9 @@ export async function apiRequest<T>(
     const err = json as ApiErrorBody | null;
     throw new ApiError(
       res.status,
-      err?.error?.message || err?.message || res.statusText || "Request failed",
+      formatApiErrorMessage(res.statusText, err),
       err?.error?.code,
+      err?.error?.details,
     );
   }
 
@@ -140,6 +166,46 @@ export async function apiRequest<T>(
   }
 
   return { data: json } as T;
+}
+
+/** Authenticated binary download (e.g. PDF) with one refresh retry. */
+export async function apiBlob(
+  path: string,
+  options: { signal?: AbortSignal; skipRefresh?: boolean } = {},
+): Promise<{ blob: Blob; filename?: string }> {
+  const headers: Record<string, string> = {};
+  const session = readSession();
+  if (session?.accessToken) {
+    headers.Authorization = `Bearer ${session.accessToken}`;
+  }
+
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+    credentials: "include",
+    headers,
+    signal: options.signal,
+  });
+
+  if (res.status === 401 && !options.skipRefresh) {
+    const refreshed = await refreshSession();
+    if (refreshed) return apiBlob(path, { ...options, skipRefresh: true });
+  }
+
+  if (!res.ok) {
+    let message = res.statusText || "Download failed";
+    let code: string | undefined;
+    try {
+      const err = (await res.json()) as ApiErrorBody;
+      message = err?.error?.message || err?.message || message;
+      code = err?.error?.code;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new ApiError(res.status, message, code);
+  }
+
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return { blob: await res.blob(), filename: match?.[1] };
 }
 
 export async function apiData<T>(

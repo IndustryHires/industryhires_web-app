@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" fill="none" role="img" aria-label="Architectural blueprint illustration of a chemical processing plant across Gujarat industrial belts">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#0B1120"/>
+    </linearGradient>
+    <linearGradient id="cobaltGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#2546F0" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#93C5FD" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="760" fill="url(#sky)"/>
+  <rect width="1200" height="760" fill="url(#grid)"/>
+  <ellipse cx="860" cy="210" rx="340" ry="200" fill="url(#cobaltGlow)"/>
+  <!-- Distant plant silhouette -->
+  <path d="M0 590 H1200 V760 H0 Z" fill="#090D16"/>
+  <line x1="0" y1="590" x2="1200" y2="590" stroke="#3B82F6" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Distillation columns -->
+  <rect x="210" y="180" width="54" height="410" rx="22" fill="url(#steel)" stroke="#60A5FA" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="290" y="240" width="46" height="350" rx="18" fill="url(#steel)" stroke="#60A5FA" stroke-opacity="0.4" stroke-width="1.5"/>
+  <rect x="370" y="140" width="64" height="450" rx="26" fill="url(#steel)" stroke="#93C5FD" stroke-opacity="0.55" stroke-width="1.5"/>
+  <!-- Column catwalks & rings -->
+  <g stroke="#93C5FD" stroke-opacity="0.35" stroke-width="1.5">
+    <line x1="196" y1="260" x2="448" y2="260"/>
+    <line x1="196" y1="340" x2="448" y2="340"/>
+    <line x1="196" y1="420" x2="448" y2="420"/>
+    <line x1="196" y1="500" x2="448" y2="500"/>
+  </g>
+  <!-- Spherical storage vessels -->
+  <circle cx="620" cy="485" r="78" fill="url(#steel)" stroke="#60A5FA" stroke-opacity="0.5" stroke-width="1.5"/>
+  <circle cx="800" cy="495" r="68" fill="url(#steel)" stroke="#60A5FA" stroke-opacity="0.45" stroke-width="1.5"/>
+  <line x1="572" y1="548" x2="572" y2="590" stroke="#94A3B8" stroke-width="4"/>
+  <line x1="668" y1="548" x2="668" y2="590" stroke="#94A3B8" stroke-width="4"/>
+  <line x1="758" y1="550" x2="758" y2="590" stroke="#94A3B8" stroke-width="4"/>
+  <line x1="842" y1="550" x2="842" y2="590" stroke="#94A3B8" stroke-width="4"/>
+  <!-- Process piping bridges -->
+  <path d="M434 290 H520 V450 H544 M434 380 H500 V495 H542 M698 485 H732 M868 495 H960 V360 H1030" stroke="#60A5FA" stroke-opacity="0.65" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Operations control building -->
+  <rect x="940" y="340" width="185" height="250" rx="8" fill="#131B2E" stroke="#60A5FA" stroke-opacity="0.4" stroke-width="1.5"/>
+  <g fill="#3B82F6" fill-opacity="0.55">
+    <rect x="964" y="374" width="38" height="20" rx="3"/>
+    <rect x="1014" y="374" width="38" height="20" rx="3"/>
+    <rect x="1064" y="374" width="38" height="20" rx="3"/>
+    <rect x="964" y="410" width="38" height="20" rx="3"/>
+    <rect x="1014" y="410" width="38" height="20" rx="3"/>
+    <rect x="1064" y="410" width="38" height="20" rx="3"/>
+  </g>
+  <!-- Telemetry status nodes -->
+  <circle cx="402" cy="140" r="5" fill="#34D399"/>
+  <circle cx="620" cy="407" r="5" fill="#60A5FA"/>
+  <circle cx="960" cy="360" r="5" fill="#34D399"/>
+  <!-- Subtle technical labels -->
+  <g fill="#93C5FD" fill-opacity="0.7" font-family="monospace" font-size="13" letter-spacing="2">
+    <text x="72" y="96">GUJARAT CHEMICAL CORRIDOR · ANKLESHWAR · PANOLI · JHAGADIA · DAHEJ</text>
+    <text x="72" y="655" fill="#64748B">PROCESS · EHS · QA/QC · UTILITY · INSTRUMENTATION · PRODUCTION</text>
+  </g>
+</svg>

@@ -1,66 +1,152 @@
-"use client";
-
-import { WarningCircle, Tray } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
+import { WarningCircle, Tray } from "@phosphor-icons/react/dist/ssr";
+import { cn } from "@/lib/cn";
 
 export function EmptyPanel({
   title,
   body,
   action,
+  className,
 }: {
   title: string;
   body: string;
-  action?: React.ReactNode;
+  action?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="rounded-[4px] border-2 border-ink bg-paper-elevated p-8 shadow-hard sm:p-10">
-      <Tray size={28} weight="bold" aria-hidden />
-      <h3 className="mt-4 font-display text-2xl font-bold tracking-tight">{title}</h3>
-      <p className="mt-2 max-w-md text-mute">{body}</p>
-      {action ? <div className="mt-6">{action}</div> : null}
+    <div
+      className={cn(
+        "flex flex-col items-start rounded-xl border border-dashed border-border-strong bg-surface p-8",
+        className,
+      )}
+    >
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-subtle text-muted-fg">
+        <Tray size={20} weight="duotone" aria-hidden="true" />
+      </div>
+      <h3 className="mt-4 font-display text-base font-semibold text-text">
+        {title}
+      </h3>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-fg">
+        {body}
+      </p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export function ErrorPanel({
   title = "Something went wrong",
-  body,
+  message,
   onRetry,
+  className,
 }: {
   title?: string;
-  body: string;
+  message: string;
   onRetry?: () => void;
+  className?: string;
 }) {
   return (
     <div
       role="alert"
-      className="rounded-[4px] border-2 border-danger bg-paper-elevated p-8 shadow-hard sm:p-10"
+      className={cn(
+        "rounded-xl border border-danger/30 bg-danger-soft/60 p-6",
+        className,
+      )}
     >
-      <WarningCircle size={28} weight="bold" className="text-danger" aria-hidden />
-      <h3 className="mt-4 font-display text-2xl font-bold tracking-tight">{title}</h3>
-      <p className="mt-2 max-w-md text-mute">{body}</p>
-      {onRetry ? (
-        <Button className="mt-6" onClick={onRetry}>
-          Try again
-        </Button>
-      ) : null}
+      <div className="flex items-start gap-3">
+        <WarningCircle
+          size={20}
+          weight="fill"
+          className="mt-0.5 shrink-0 text-danger"
+          aria-hidden="true"
+        />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-sm font-semibold text-text">
+            {title}
+          </h3>
+          <p className="mt-1 text-sm text-text-secondary">{message}</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-4 inline-flex min-h-9 items-center rounded-md border border-danger/40 bg-surface px-3.5 text-xs font-semibold text-danger transition-colors hover:bg-danger hover:text-white cursor-pointer"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <ul className="grid gap-3" aria-hidden>
+    <div className="space-y-3" aria-busy="true" aria-label="Loading list">
       {Array.from({ length: rows }).map((_, i) => (
-        <li
+        <div
           key={i}
-          className="h-24 rounded-[4px] border-2 border-mist bg-paper-elevated p-4"
+          className="rounded-xl border border-border bg-surface p-5 shadow-card"
         >
-          <div className="h-3 w-24 animate-pulse rounded-[4px] bg-mist" />
-          <div className="mt-3 h-5 w-2/3 animate-pulse rounded-[4px] bg-mist" />
-          <div className="mt-2 h-4 w-40 animate-pulse rounded-[4px] bg-mist" />
-        </li>
+          <div className="h-4 w-2/5 animate-pulse rounded bg-subtle" />
+          <div className="mt-3 h-3 w-3/5 animate-pulse rounded bg-subtle" />
+          <div className="mt-4 flex gap-2">
+            <div className="h-5 w-20 animate-pulse rounded-full bg-subtle" />
+            <div className="h-5 w-24 animate-pulse rounded-full bg-subtle" />
+          </div>
+        </div>
       ))}
-    </ul>
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
+  return (
+    <div
+      className="overflow-hidden rounded-xl border border-border bg-surface"
+      aria-busy="true"
+      aria-label="Loading table"
+    >
+      <div className="border-b border-border bg-subtle/60 px-5 py-3">
+        <div className="h-3.5 w-48 animate-pulse rounded bg-border/60" />
+      </div>
+      <div className="divide-y divide-border">
+        {Array.from({ length: rows }).map((_, r) => (
+          <div
+            key={r}
+            className="grid gap-4 px-5 py-4"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: cols }).map((__, c) => (
+              <div key={c} className="h-3.5 animate-pulse rounded bg-subtle" />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function CardGridSkeleton({ cards = 4 }: { cards?: number }) {
+  return (
+    <div
+      className="grid gap-4 sm:grid-cols-2"
+      aria-busy="true"
+      aria-label="Loading cards"
+    >
+      {Array.from({ length: cards }).map((_, i) => (
+        <div
+          key={i}
+          className="rounded-xl border border-border bg-surface p-6 shadow-card"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="h-3.5 w-28 animate-pulse rounded bg-subtle" />
+            <div className="h-5 w-16 animate-pulse rounded-full bg-subtle" />
+          </div>
+          <div className="mt-4 h-5 w-3/4 animate-pulse rounded bg-subtle" />
+          <div className="mt-3 h-3.5 w-1/2 animate-pulse rounded bg-subtle" />
+        </div>
+      ))}
+    </div>
   );
 }
