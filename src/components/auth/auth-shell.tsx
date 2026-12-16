@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShieldCheck, CheckCircle } from "@phosphor-icons/react/dist/ssr";
-import { BrandMark } from "@/components/brand-mark";
+import { SiteLogo } from "@/components/site-logo";
 
 export function AuthShell({
   title,
@@ -16,14 +16,14 @@ export function AuthShell({
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <header className="border-b border-border bg-surface/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
-          <BrandMark href="/" />
+      <header className="on-dark bg-(--sign-blue) text-white">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:h-18 lg:px-8">
+          <SiteLogo />
           <Link
             href="/jobs"
-            className="text-sm font-medium text-text-secondary transition-colors hover:text-accent"
+            className="inline-flex min-h-11 items-center px-3 text-lg font-bold text-white underline-offset-4 hover:underline"
           >
-            Browse open roles
+            Find jobs
           </Link>
         </div>
       </header>

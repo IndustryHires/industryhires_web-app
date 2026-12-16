@@ -8,7 +8,12 @@ import { formatDateTime } from "@/lib/jobs-format";
 import { Sheet, SheetContent, SheetHeader, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 
-export function NotificationBell() {
+export function NotificationBell({
+  panelClassName,
+}: {
+  /** Extra classes for the slide-out panel, which renders outside the page layout. */
+  panelClassName?: string;
+} = {}) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
 
@@ -47,7 +52,7 @@ export function NotificationBell() {
           )}
         </button>
       </SheetTrigger>
-      <SheetContent side="right">
+      <SheetContent side="right" className={panelClassName}>
         <SheetHeader
           title="Notifications"
           description={

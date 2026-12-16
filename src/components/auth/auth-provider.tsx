@@ -133,7 +133,7 @@ export function RequireAuth({
   }, [ready, user, roles, homePath, router, pathname]);
 
   const authorized =
-    ready && Boolean(user) && (!roles || roles.includes(user.role));
+    ready && !!user && (!roles || roles.includes(user.role));
 
   // After the session resolves, redirect targets render nothing.
   if (ready && !authorized) return null;

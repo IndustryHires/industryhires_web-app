@@ -3,15 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  ArrowRight,
-  List,
-  SignOut,
-  UserCircle,
-} from "@phosphor-icons/react";
+import { Description as SheetDescription, Title as SheetTitle } from "@radix-ui/react-dialog";
+import { SignOut, UserCircle } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { BrandMark } from "@/components/brand-mark";
-import { Button } from "@/components/ui/button";
+import { SiteLogo } from "@/components/site-logo";
 import { NotificationBell } from "@/components/ui/notification-bell";
 import {
   DropdownMenu,
@@ -20,24 +15,45 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetHeader, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { boardClass } from "@/lib/board";
 import { cn } from "@/lib/cn";
 
-const publicLinks = [
-  { href: "/", label: "Home" },
-  { href: "/jobs", label: "Search Jobs" },
-  { href: "/candidates", label: "Candidates" },
-  { href: "/companies", label: "Companies" },
-  { href: "/agencies", label: "Recruitment Agencies" },
+const EMPLOYER_PATHS = ["/employers", "/companies", "/agencies"];
+
+const mainLinks = [
+  { href: "/jobs", label: "Find jobs" },
+  { href: "/employers", label: "For employers" },
 ];
 
-export { BrandMark };
+const menuLinks = [
+  ...mainLinks,
+  { href: "/candidates", label: "For job seekers" },
+  { href: "/how-screening-works", label: "How screening works" },
+  { href: "/about", label: "About us" },
+  { href: "/contact", label: "Contact us" },
+];
+
+const yellowButton =
+  "inline-flex min-h-11 items-center justify-center rounded-md bg-(--safety-yellow) px-4 text-base font-bold text-(--ink) transition-colors hover:bg-white active:translate-y-px";
+
+const menuPrimary =
+  "inline-flex min-h-12 items-center justify-center rounded-md bg-(--sign-blue) text-lg font-bold text-white";
+const menuSecondary =
+  "inline-flex min-h-12 items-center justify-center rounded-md border-2 border-(--ink) text-lg font-bold text-(--ink)";
+
+function isActive(pathname: string, href: string) {
+  if (href === "/employers") return EMPLOYER_PATHS.includes(pathname);
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, ready, homePath, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const signedIn = ready && user;
+  const closeMenu = () => setMobileOpen(false);
 
   async function handleLogout() {
     await logout();
@@ -46,25 +62,24 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6 xl:gap-8">
-          <BrandMark href="/" />
-          <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex">
-            {publicLinks.map((item) => {
-              const active =
-                pathname === item.href ||
-                (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+    <header className="on-dark sticky top-0 z-40 bg-(--sign-blue) text-white">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-stretch justify-between gap-4 px-4 sm:px-6 lg:h-18 lg:px-8">
+        <div className="flex items-stretch gap-8">
+          <SiteLogo />
+          <nav aria-label="Primary navigation" className="hidden items-stretch md:flex">
+            {mainLinks.map((item) => {
+              const active = isActive(pathname, item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors xl:px-3",
+                    "board-tab flex items-center px-5 text-lg font-bold transition-colors",
+                    // The current section is a white tab that joins the page below it.
                     active
-                      ? "text-accent after:absolute after:inset-x-2.5 after:-bottom-[13px] xl:after:inset-x-3 after:h-[2px] after:bg-accent"
-                      : "text-text-secondary hover:bg-subtle/60 hover:text-text",
+                      ? "mt-2.5 bg-white pb-2.5 text-(--sign-blue)"
+                      : "text-white hover:bg-(--sign-blue-dark)",
                   )}
                 >
                   {item.label}
@@ -75,43 +90,38 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-2 lg:flex">
-            {ready && user ? (
+          <div className="hidden items-center gap-2 md:flex">
+            {signedIn ? (
               <>
-                <NotificationBell />
-                <Button asChild size="sm" variant="primary">
-                  <Link href={homePath}>
-                    Open Portal
-                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
-                  </Link>
-                </Button>
+                <NotificationBell panelClassName={boardClass} />
+                <Link href={homePath} className={yellowButton}>
+                  My dashboard
+                </Link>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
                       data-testid="user-menu-trigger"
                       aria-label={`User account menu: ${user.email}`}
-                      className="inline-flex h-9 items-center gap-2 rounded-md border border-border-strong/75 bg-elevated px-2.5 text-xs font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-subtle/60 hover:text-text cursor-pointer"
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-white/60 px-3 text-base font-medium text-white transition-colors hover:bg-(--sign-blue-dark)"
                     >
-                      <UserCircle size={18} weight="duotone" aria-hidden="true" />
+                      <UserCircle size={20} aria-hidden="true" />
                       <span className="max-w-[140px] truncate">{user.email}</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <div className="px-2.5 py-2">
-                      <p className="truncate text-xs font-semibold text-text">
-                        {user.email}
-                      </p>
-                      <p className="font-mono-code text-[11px] text-muted-fg">
-                        {user.role.replace(/_/g, " ")}
-                      </p>
-                    </div>
+                  <DropdownMenuContent align="end" className={boardClass}>
+                    <p className="max-w-[260px] truncate px-2.5 py-2 text-base font-bold">
+                      {user.email}
+                    </p>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => router.push(homePath)}>
-                      Portal Home
+                    <DropdownMenuItem
+                      className="min-h-11 text-base"
+                      onSelect={() => router.push(homePath)}
+                    >
+                      My dashboard
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleLogout}>
-                      <SignOut size={15} aria-hidden="true" />
+                    <DropdownMenuItem className="min-h-11 text-base" onSelect={handleLogout}>
+                      <SignOut size={18} aria-hidden="true" />
                       Sign out
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -119,46 +129,61 @@ export function SiteHeader() {
               </>
             ) : (
               <>
-                <Button asChild size="sm" variant="ghost">
-                  <Link href="/login">Login</Link>
-                </Button>
-                <Button asChild size="sm" variant="primary">
-                  <Link href="/register">Register</Link>
-                </Button>
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-11 items-center rounded-md px-4 text-base font-bold text-white transition-colors hover:bg-(--sign-blue-dark)"
+                >
+                  Log in
+                </Link>
+                <Link href="/register" className={yellowButton}>
+                  Register
+                </Link>
               </>
             )}
           </div>
 
-          <div className="lg:hidden">
+          <div className="flex items-center gap-2 md:hidden">
+            <Link href="/jobs" className={cn(yellowButton, "px-3")}>
+              Find jobs
+            </Link>
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <button
                   type="button"
                   aria-label="Open navigation menu"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border-strong/70 bg-elevated text-text hover:bg-subtle/60 cursor-pointer"
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-white/70 px-3 text-base font-bold text-white active:translate-y-px"
                 >
-                  <List size={20} weight="bold" aria-hidden="true" />
+                  Menu
                 </button>
               </SheetTrigger>
-              <SheetContent side="right">
-                <SheetHeader title="Navigation" description="IndustryHires Gujarat" />
+              <SheetContent side="right" className={boardClass}>
+                <div className="on-dark flex items-center justify-between gap-4 bg-(--sign-blue) px-5 py-3 text-white">
+                  <div>
+                    <SheetTitle className="font-display text-2xl leading-tight">Menu</SheetTitle>
+                    <SheetDescription className="text-base leading-tight">
+                      IndustryHires Gujarat
+                    </SheetDescription>
+                  </div>
+                  <SheetClose className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-white/70 px-3 text-base font-bold active:translate-y-px">
+                    Close
+                  </SheetClose>
+                </div>
                 <nav
                   aria-label="Mobile navigation"
-                  className="flex flex-1 flex-col justify-between p-4"
+                  className="flex flex-1 flex-col gap-8 overflow-y-auto px-5 pb-6 pt-2"
                 >
-                  <ul className="space-y-1">
-                    {publicLinks.map((item) => {
-                      const active = pathname === item.href;
+                  <ul>
+                    {menuLinks.map((item) => {
+                      const active = isActive(pathname, item.href);
                       return (
-                        <li key={item.href}>
+                        <li key={item.href} className="border-b border-border">
                           <Link
                             href={item.href}
-                            onClick={() => setMobileOpen(false)}
+                            onClick={closeMenu}
+                            aria-current={active ? "page" : undefined}
                             className={cn(
-                              "flex min-h-11 items-center rounded-md px-3.5 text-sm font-medium",
-                              active
-                                ? "bg-accent-soft text-accent-soft-fg"
-                                : "text-text-secondary hover:bg-subtle/70 hover:text-text",
+                              "font-display flex min-h-14 items-center px-2 text-2xl",
+                              active && "bg-(--safety-yellow)",
                             )}
                           >
                             {item.label}
@@ -168,52 +193,29 @@ export function SiteHeader() {
                     })}
                   </ul>
 
-                  <div className="space-y-2 border-t border-border pt-4">
-                    {ready && user ? (
+                  <div className="grid gap-3">
+                    {signedIn ? (
                       <>
-                        <p className="truncate px-1 text-xs text-muted-fg">
-                          Signed in as {user.email}
-                        </p>
-                        <Button asChild className="w-full" size="md">
-                          <Link
-                            href={homePath}
-                            onClick={() => setMobileOpen(false)}
-                          >
-                            Open Portal
-                          </Link>
-                        </Button>
-                        <Button
+                        <p className="truncate text-base">Signed in as {user.email}</p>
+                        <Link href={homePath} onClick={closeMenu} className={menuPrimary}>
+                          My dashboard
+                        </Link>
+                        <button
                           type="button"
-                          variant="secondary"
-                          className="w-full"
                           onClick={handleLogout}
+                          className={cn(menuSecondary, "cursor-pointer")}
                         >
                           Sign out
-                        </Button>
+                        </button>
                       </>
                     ) : (
                       <>
-                        <Button asChild className="w-full" size="md">
-                          <Link
-                            href="/register"
-                            onClick={() => setMobileOpen(false)}
-                          >
-                            Register
-                          </Link>
-                        </Button>
-                        <Button
-                          asChild
-                          variant="secondary"
-                          className="w-full"
-                          size="md"
-                        >
-                          <Link
-                            href="/login"
-                            onClick={() => setMobileOpen(false)}
-                          >
-                            Login
-                          </Link>
-                        </Button>
+                        <Link href="/register" onClick={closeMenu} className={menuPrimary}>
+                          Register
+                        </Link>
+                        <Link href="/login" onClick={closeMenu} className={menuSecondary}>
+                          Log in
+                        </Link>
                       </>
                     )}
                   </div>

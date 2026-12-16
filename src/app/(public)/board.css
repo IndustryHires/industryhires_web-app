@@ -1,0 +1,96 @@
+/*
+ * Shift Board: the public site's design. See DESIGN.md.
+ * Everything is scoped to .board so /candidate, /org and /admin keep their own look.
+ * Do not move these values to :root or select with :has(.board). Next.js can keep a
+ * previous page hidden in the DOM, which would leak this design into the dashboards.
+ */
+.board {
+  --sign-blue: #0b4ea2;
+  --sign-blue-dark: #083b7c;
+  --safety-yellow: #ffc20e;
+  --ink: #111111;
+
+  /* Surfaces */
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #eef3f9;
+  --neutral-soft: #f0f0f0;
+
+  /* Rules */
+  --border-subtle: #c9c9c9;
+  --border-strong: #111111;
+  --graphic-muted: #6b6b6b;
+
+  /* Text */
+  --text-primary: #111111;
+  --text-secondary: #333333;
+  --text-muted: #4d4d4d;
+
+  /* Actions */
+  --cta-primary: var(--sign-blue);
+  --cta-primary-hover: var(--sign-blue-dark);
+  --cta-primary-fg: #ffffff;
+  --accent: var(--sign-blue);
+  --accent-hover: var(--sign-blue-dark);
+  --accent-graphic: var(--sign-blue);
+  --accent-soft: #e3edf8;
+  --accent-soft-fg: var(--sign-blue-dark);
+  --accent-fg: #ffffff;
+
+  /* Status only */
+  --trust: #17663a;
+  --trust-soft: #e6f3ea;
+  --warn: #7a4a00;
+  --warn-soft: #fff3d6;
+  --danger: #b3201a;
+  --danger-soft: #fdeceb;
+
+  /* Shape */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --shadow-card: none;
+  --shadow-elevated: none;
+
+  /* Type */
+  --font-body: var(--font-anek);
+  --font-display: var(--font-anek);
+  --font-mono: var(--font-anek);
+
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-anek), system-ui, sans-serif;
+  font-weight: 400;
+  font-stretch: 100%;
+}
+
+.board ::selection {
+  background: var(--safety-yellow);
+  color: var(--ink);
+}
+
+/* Headlines: condensed and heavy. */
+.board .font-display {
+  font-family: var(--font-anek), system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 78%;
+  letter-spacing: -0.005em;
+}
+
+/* Yellow focus ring where the background is blue or black. */
+.board .on-dark :focus-visible,
+.board.on-dark :focus-visible {
+  outline: 3px solid var(--safety-yellow);
+  outline-offset: 2px;
+}
+
+/* Header tabs touch the page edge, so their focus ring sits inside the tab. */
+.board .on-dark .board-tab:focus-visible {
+  outline-offset: -5px;
+}
+.board .on-dark .board-tab[aria-current]:focus-visible {
+  outline-color: var(--sign-blue);
+}

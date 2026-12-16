@@ -1,90 +1,82 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/brand-mark";
+import { SiteLogo } from "@/components/site-logo";
 
 const footerColumns: Array<{
   heading: string;
   links: Array<{ href: string; label: string }>;
 }> = [
   {
-    heading: "Platform",
+    heading: "Looking for work",
     links: [
-      { href: "/jobs", label: "Search Jobs" },
-      { href: "/candidates", label: "Candidates" },
-      { href: "/companies", label: "Companies" },
-      { href: "/agencies", label: "Recruitment Agencies" },
-      { href: "/how-screening-works", label: "How Screening Works" },
+      { href: "/jobs", label: "Find jobs" },
+      { href: "/candidates", label: "For job seekers" },
+      { href: "/register?role=candidate", label: "Create a profile" },
+      { href: "/guidelines/candidates", label: "Rules for candidates" },
     ],
   },
   {
-    heading: "Company",
+    heading: "IndustryHires",
     links: [
-      { href: "/about", label: "About Us" },
-      { href: "/contact", label: "Contact Us" },
+      { href: "/about", label: "About us" },
+      { href: "/how-screening-works", label: "How screening works" },
+      { href: "/contact", label: "Contact us" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
+      { href: "/login", label: "Log in" },
     ],
   },
   {
-    heading: "Guidelines",
+    heading: "Hiring",
     links: [
-      { href: "/guidelines/candidates", label: "Candidate Guidelines" },
-      { href: "/guidelines/employers", label: "Employer Guidelines" },
-      { href: "/guidelines/agencies", label: "Agency Guidelines" },
-    ],
-  },
-  {
-    heading: "Portals",
-    links: [
-      { href: "/login", label: "Login" },
-      { href: "/register?role=candidate", label: "Candidate Register" },
-      { href: "/register?role=company", label: "Employer Register" },
-      { href: "/register?role=agency", label: "Agency Register" },
+      { href: "/employers", label: "For employers" },
+      { href: "/companies", label: "For companies" },
+      { href: "/agencies", label: "For agencies" },
+      { href: "/register?role=company", label: "Register a company" },
+      { href: "/register?role=agency", label: "Register an agency" },
+      { href: "/guidelines/employers", label: "Rules for employers" },
+      { href: "/guidelines/agencies", label: "Rules for agencies" },
     ],
   },
 ];
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border bg-canvas">
-      <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="sm:col-span-2 lg:col-span-4">
-            <BrandMark href="/" compact />
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-text-secondary">
-              Screened industrial recruitment across Gujarat’s chemical and
-              manufacturing belts — Ankleshwar, Panoli, Jhagadia, and Dahej.
-              No profile reaches an employer without IndustryHires operations
-              review and explicit release.
+    <footer className="on-dark mt-auto border-t-8 border-(--safety-yellow) bg-(--ink) text-white">
+      <div className="mx-auto max-w-[1280px] px-4 pb-8 pt-10 sm:px-6 lg:px-8 lg:pt-14">
+        <div className="grid gap-8 lg:grid-cols-[1.6fr_3fr]">
+          <div>
+            <SiteLogo />
+            <p className="mt-3 max-w-[34ch] text-base leading-relaxed">
+              Jobs in Gujarat’s chemical and manufacturing estates. We check every
+              employer before they can post a job.
             </p>
           </div>
 
-          {footerColumns.map((col) => (
-            <div key={col.heading} className="lg:col-span-2">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-text">
-                {col.heading}
-              </h3>
-              <ul className="mt-3.5 space-y-2.5 text-sm text-muted-fg">
-                {col.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="transition-colors hover:text-accent"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
+          {/* Two balanced columns on phones, three on larger screens. */}
+          <div className="columns-2 gap-6 md:grid md:grid-cols-3">
+            {footerColumns.map((col) => (
+              <div key={col.heading} className="mb-6 break-inside-avoid md:mb-0">
+                <h2 className="font-display text-xl">{col.heading}</h2>
+                <ul className="mt-2">
+                  {col.links.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="inline-flex min-h-9 items-center text-base underline-offset-4 hover:text-(--safety-yellow) hover:underline"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
               </ul>
             </div>
           ))}
+          </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-2 border-t border-border pt-6 text-xs text-muted-fg sm:flex-row sm:items-center">
-          <p>© 2026 IndustryHires. All rights reserved.</p>
-          <p className="font-mono-code text-[11px] text-muted-fg">
-            Gujarat Chemical &amp; Manufacturing Corridor
-          </p>
-        </div>
+        <p className="mt-4 border-t border-white/35 pt-5 text-base md:mt-10">
+          © 2026 IndustryHires
+        </p>
       </div>
     </footer>
   );
