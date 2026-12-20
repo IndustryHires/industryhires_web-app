@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { motion } from "motion/react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   boardDepartments,
   fetchHomeBoard,
@@ -10,8 +9,6 @@ import {
   type HomeBoard,
 } from "@/lib/home-board";
 import { cn } from "@/lib/cn";
-import { gsap, useGSAP } from "@/lib/gsap";
-import { ease } from "@/lib/motion";
 
 /** Refresh in the browser when the cached page is older than this. */
 const STALE_MS = 30_000;
@@ -110,37 +107,12 @@ function LiveBoard({
   estateId: string | null;
   onEstate: (id: string | null) => void;
 }) {
-  const root = useRef<HTMLDivElement>(null);
   const estate = board.estates.find((e) => e.id === estateId) ?? null;
   const matches = (job: BoardJob) => !estate || job.estateId === estate.id;
   const rows = [...board.jobs.filter(matches), ...board.jobs.filter((job) => !matches(job))];
 
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const list = root.current!.querySelector("[data-board-list]")!;
-        // Already on screen, for example after a reload halfway down: leave it alone.
-        if (list.getBoundingClientRect().top < window.innerHeight * 0.9) return;
-        // Rows flip down once, like a departures board.
-        gsap.from(gsap.utils.toArray("[data-row-body]", list), {
-          rotationX: -88,
-          opacity: 0,
-          transformPerspective: 900,
-          transformOrigin: "50% 0%",
-          duration: 0.7,
-          stagger: 0.07,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: { trigger: list, start: "top 82%", once: true },
-        });
-      });
-    },
-    { scope: root },
-  );
-
   return (
-    <div ref={root} className="job-board">
+    <div className="job-board">
       <div className="board-top">
         <h2 className="display section-title">Open jobs</h2>
         <div className="estate-filter" role="group" aria-label="Show jobs by estate">
@@ -164,25 +136,17 @@ function LiveBoard({
         {estate ? `${estate.count} ${jobWord(estate.count)} in ${estate.name}, listed first.` : ""}
       </p>
 
-      <ul className="board-list" data-board-list>
+      <ul className="board-list">
         {rows.map((job) => (
-          <motion.li
-            key={job.id}
-            layout="position"
-            initial={false}
-            transition={{ layout: { duration: 0.42, ease: ease.out } }}
-            className={cn("board-row", !matches(job) && "is-off")}
-          >
-            <div data-row-body>
-              <Link href={`/jobs/${job.id}`} className="board-link">
-                <span className="board-role">{job.title}</span>
-                <span className="board-employer">{job.employer}</span>
-                <span className="board-estate">{job.estate}</span>
-                <span className="board-pay">{job.pay ?? "Pay not shown"}</span>
-                <span className="board-shift">{job.shift}</span>
-              </Link>
-            </div>
-          </motion.li>
+          <li key={job.id} className={cn("board-row", !matches(job) && "is-off")}>
+            <Link href={`/jobs/${job.id}`} className="board-link">
+              <span className="board-role">{job.title}</span>
+              <span className="board-employer">{job.employer}</span>
+              <span className="board-estate">{job.estate}</span>
+              <span className="board-pay">{job.pay ?? "Pay not shown"}</span>
+              <span className="board-shift">{job.shift}</span>
+            </Link>
+          </li>
         ))}
       </ul>
 

@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import {
-  Briefcase,
-  Buildings,
-  Clock,
-  CurrencyInr,
-  MapPin,
-  SealCheck,
-  Users,
-} from "@phosphor-icons/react/dist/ssr";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { JobApplyCard } from "@/components/jobs/job-apply-card";
+import { genderText, jobQualifications, jobSkills } from "@/components/jobs/job-facts";
+import { PublicPage } from "@/components/public-page";
+import { BackLink } from "@/components/ui/back-link";
+import { Facts, Tags } from "@/components/ui/page";
+import { ApiError } from "@/lib/api/client";
 import { getPublicJob } from "@/lib/api/jobs";
 import type { PublicJob } from "@/lib/api/types";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -22,8 +15,8 @@ import {
   formatShortDate,
   jobExperienceLabel,
   jobLocationLabel,
-  jobSalaryLabel,
 } from "@/lib/jobs-format";
+import { payRange } from "@/lib/labels";
 
 export async function generateMetadata({
   params,
@@ -33,10 +26,10 @@ export async function generateMetadata({
   const { id } = await params;
   try {
     const job = await getPublicJob(id);
-    const title = `${job.title} — ${jobLocationLabel(job)}`;
+    const title = `${job.title}, ${jobLocationLabel(job)}`;
     const description =
       job.description?.slice(0, 155) ||
-      `Apply for ${job.title} in ${jobLocationLabel(job)} via IndustryHires screened recruitment.`;
+      `Apply for ${job.title} in ${jobLocationLabel(job)} on Vacenco.`;
     return {
       title,
       description,
@@ -70,12 +63,10 @@ function buildJobPostingJsonLd(job: PublicJob) {
     "@type": "JobPosting",
     title: job.title,
     description:
-      job.description ||
-      `${job.title} at ${job.organization?.name ?? "a verified organization"}.`,
+      job.description || `${job.title} at ${job.organization?.name ?? "a verified organization"}.`,
     identifier: { "@type": "PropertyValue", name: SITE_NAME, value: job.id },
     datePosted: job.publishedAt ?? job.createdAt,
-    employmentType:
-      SCHEMA_EMPLOYMENT_TYPE[job.employmentType ?? "FULL_TIME"] ?? "FULL_TIME",
+    employmentType: SCHEMA_EMPLOYMENT_TYPE[job.employmentType ?? "FULL_TIME"] ?? "FULL_TIME",
     hiringOrganization: {
       "@type": "Organization",
       name: job.organization?.name ?? "Verified Organization",
@@ -84,9 +75,9 @@ function buildJobPostingJsonLd(job: PublicJob) {
       "@type": "Place",
       address: {
         "@type": "PostalAddress",
-        addressLocality: job.location?.name,
-        addressRegion: "Gujarat",
-        addressCountry: "IN",
+        addressLocality: job.location?.city ?? job.location?.name,
+        ...(job.location?.state ? { addressRegion: job.location.state } : {}),
+        ...(job.location?.country ? { addressCountry: job.location.country } : {}),
       },
     },
     directApply: false,
@@ -116,211 +107,147 @@ function buildJobPostingJsonLd(job: PublicJob) {
   return jsonLd;
 }
 
-async function JobDetailContent({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+/** Same shape as the finished page, so nothing jumps when the job arrives. */
+function JobDetailLoading() {
+  const bar = "animate-pulse rounded-lg bg-(--btn-quiet)";
+  return (
+    <div role="status" className="min-h-screen pt-3">
+      <span className="sr-only">Loading the job</span>
+      <div className="px-2 pb-2 sm:px-3">
+        <BackLink href="/jobs">All jobs</BackLink>
+      </div>
+      <div className="grid items-start gap-(--gap) lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
+        <div className="panel px-(--pad) pt-8 pb-9 lg:px-10 lg:pt-12">
+          <div className={`${bar} h-14 w-3/4`} />
+          <div className={`${bar} mt-6 h-7 w-1/3`} />
+        </div>
+        <div className="tile-body tone-black h-80! lg:row-span-2" />
+        <div className="panel grid grid-cols-2 gap-x-8 gap-y-8 px-(--pad) py-9 sm:grid-cols-3 lg:px-10">
+          {[0, 1, 2, 3, 4, 5].map((n) => (
+            <div key={n} className={`${bar} h-10 w-32 max-w-full`} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function JobDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   let job;
   try {
     job = await getPublicJob(id);
-  } catch {
-    notFound();
+  } catch (error) {
+    // Only a missing job is "not found". If the API is down, offer a retry instead.
+    if (error instanceof ApiError && error.status < 500) notFound();
+    throw error;
   }
 
-  const salary = jobSalaryLabel(job);
-  const skills = (job.skills ?? [])
-    .map((s) => s.skill)
-    .filter((x): x is { id: string; name: string } => Boolean(x));
-  const qualifications = (job.qualifications ?? [])
-    .map((q) => q.qualification)
-    .filter((x): x is { id: string; name: string } => Boolean(x));
+  const employer = job.organization;
+  const skills = jobSkills(job);
+  const qualifications = jobQualifications(job);
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6">
+    <div className="pt-3">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(buildJobPostingJsonLd(job)).replace(/</g, "\\u003c"),
         }}
       />
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted-fg">
-        <Link href="/jobs" className="hover:text-text">
-          Open roles
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-text">{job.title}</span>
-      </nav>
+      <div className="px-2 pb-2 sm:px-3">
+        <BackLink href="/jobs">All jobs</BackLink>
+      </div>
 
-      {/* Structured Header Card */}
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-text-secondary">
-          <span className="inline-flex items-center gap-1.5">
-            {job.organization?.verificationStatus === "VERIFIED" && (
-              <SealCheck size={16} weight="fill" className="text-trust" aria-label="Verified organization" />
+      <div className="grid items-start gap-(--gap) lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_27rem]">
+        <header className="panel px-(--pad) pt-8 pb-9 lg:px-10 lg:pt-12">
+          <h1 className="display text-[clamp(2.5rem,4.6vw,5rem)] text-balance">{job.title}</h1>
+          <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xl">
+            <span>{employer?.name ?? "Employer"}</span>
+            {employer?.verificationStatus === "VERIFIED" && (
+              <span className="rounded-full bg-trust-soft px-3 py-0.5 text-sm font-semibold text-trust">
+                Verified {employer.type === "AGENCY" ? "agency" : "employer"}
+              </span>
             )}
-            <span>{job.organization?.name ?? "Verified Organization"}</span>
-          </span>
-          {job.organization?.type && (
-            <span className="rounded-full border border-border bg-subtle px-2 py-0.5 text-[11px] text-muted-fg">
-              {job.organization.type === "AGENCY" ? "Mandated Agency" : "Direct Employer"}
-            </span>
-          )}
-          {job.clientCompanyName && (
-            <span className="text-muted-fg">
-              · Hiring for <strong className="text-text">{job.clientCompanyName}</strong>
-            </span>
-          )}
-        </div>
-
-        <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
-          {job.title}
-        </h1>
-        {job.designation && job.designation !== job.title && (
-          <p className="mt-1 text-sm text-muted-fg">{job.designation}</p>
-        )}
-
-        <div className="mt-5 flex flex-wrap gap-2.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-canvas px-3 py-1.5 text-text-secondary">
-            <MapPin size={14} className="text-accent" aria-hidden="true" />
-            {jobLocationLabel(job)}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-canvas px-3 py-1.5 text-text-secondary tabular-nums">
-            <Briefcase size={14} className="text-accent" aria-hidden="true" />
-            {jobExperienceLabel(job)}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-canvas px-3 py-1.5 text-text-secondary">
-            <Clock size={14} className="text-accent" aria-hidden="true" />
-            {employmentTypeLabel(job.employmentType)}
-            {job.shift ? ` · ${job.shift}` : ""}
-          </span>
-          {job.openings != null && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-canvas px-3 py-1.5 text-text-secondary tabular-nums">
-              <Users size={14} className="text-accent" aria-hidden="true" />
-              {job.openings} opening{job.openings === 1 ? "" : "s"}
-            </span>
-          )}
-          {job.department?.name && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-canvas px-3 py-1.5 text-text-secondary">
-              <Buildings size={14} className="text-accent" aria-hidden="true" />
-              {job.department.name}
-            </span>
-          )}
-          {salary && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-trust/25 bg-trust-soft px-3 py-1.5 font-semibold text-trust tabular-nums">
-              <CurrencyInr size={14} aria-hidden="true" />
-              {salary}
-            </span>
-          )}
-        </div>
-      </section>
-
-      {/* Two-Column Body */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8">
-            <h2 className="font-display text-lg font-bold text-text">The role</h2>
-            <div className="mt-4 whitespace-pre-line text-sm leading-relaxed text-text-secondary">
-              {job.description || "Detailed role description provided during screening."}
-            </div>
-
-            {skills.length > 0 && (
-              <div className="mt-7 border-t border-border pt-6">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
-                  Required skills
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {skills.map((skill) => (
-                    <span
-                      key={skill.id}
-                      className="rounded-full border border-border bg-subtle px-3 py-1 text-xs font-medium text-text"
-                    >
-                      {skill.name}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {qualifications.length > 0 && (
-              <div className="mt-6 border-t border-border pt-6">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
-                  Qualifications
-                </h3>
-                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-text-secondary">
-                  {qualifications.map((q) => (
-                    <li key={q.id}>{q.name}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {job.genderRequirement && (
-              <div className="mt-6 border-t border-border pt-6">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
-                  Gender requirement
-                </h3>
-                <p className="mt-3 text-sm text-text-secondary">
-                  {job.genderRequirement.replace(/_/g, " ")}
-                  {job.genderRequirementNote ? ` — ${job.genderRequirementNote}` : ""}
-                </p>
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
-            <h2 className="font-display text-base font-bold text-text">
-              How IndustryHires handles your application
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-fg">
-              After you submit your application, an IndustryHires operations
-              reviewer screens your fit against plant requirements and
-              experience criteria. Your resume and contact details are released
-              to {job.organization?.name ?? "the hiring organization"} only if
-              shortlisted.
+          </p>
+          {employer?.type === "AGENCY" && (
+            <p className="mt-1 text-lg text-text-secondary">
+              {job.clientCompanyName
+                ? `Hiring for ${job.clientCompanyName}`
+                : "A recruitment agency is hiring for a client and keeps the client’s name private."}
             </p>
-            <Link
-              href="/how-screening-works"
-              className="mt-3 inline-block text-xs font-semibold text-accent hover:underline"
-            >
-              Learn more about screening &amp; consent
-            </Link>
-          </section>
+          )}
+        </header>
+
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-full">
+          <JobApplyCard
+            jobId={job.id}
+            pay={job.salaryDisclosed ? payRange(job.salaryMin, job.salaryMax) : null}
+            closes={job.closingDate ? formatShortDate(job.closingDate) : null}
+          />
         </div>
 
-        <JobApplyCard
-          jobId={job.id}
-          jobTitle={job.title}
-          closingDate={job.closingDate ? formatShortDate(job.closingDate) : null}
-        />
+        <div className="grid min-w-0 gap-(--gap)">
+          <section aria-label="Key facts" className="panel px-(--pad) py-8 lg:px-10">
+            <Facts
+              columns={3}
+              className="gap-y-6 text-lg"
+              items={[
+                { label: "Estate", value: jobLocationLabel(job) },
+                { label: "Experience", value: jobExperienceLabel(job) },
+                { label: "Type of job", value: employmentTypeLabel(job.employmentType) },
+                { label: "Shift", value: job.shift },
+                { label: "Department", value: job.department?.name },
+                { label: "Industry", value: job.industry?.name },
+                job.openings != null && { label: "Openings", value: job.openings },
+                job.designation && job.designation !== job.title
+                  ? { label: "Position", value: job.designation }
+                  : null,
+                {
+                  label: "Posted",
+                  value: (
+                    <span data-visual-mask>
+                      {formatShortDate(job.publishedAt ?? job.createdAt)}
+                    </span>
+                  ),
+                },
+                job.genderRequirement ? { label: "Who can apply", value: genderText(job) } : null,
+              ]}
+            />
+          </section>
+
+          <section className="panel px-(--pad) py-8 lg:px-10 lg:py-10">
+            <h2 className="display text-3xl">The work</h2>
+            <p className="mt-4 max-w-[68ch] text-lg whitespace-pre-line">
+              {job.description || "The employer has not added a description."}
+            </p>
+          </section>
+
+          {(skills.length > 0 || qualifications.length > 0) && (
+            <section className="panel grid gap-8 px-(--pad) py-8 sm:grid-cols-2 lg:px-10 lg:py-10">
+              <div>
+                <h2 className="display mb-4 text-3xl">Skills</h2>
+                <Tags items={skills} />
+              </div>
+              <div>
+                <h2 className="display mb-4 text-3xl">Qualification</h2>
+                <Tags items={qualifications} empty="Any qualification" />
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-export default function JobDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <SiteHeader />
-      <main id="main-content" className="flex-1">
-        <Suspense
-          fallback={
-            <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
-              <div className="h-56 animate-pulse rounded-2xl border border-border bg-surface" />
-            </div>
-          }
-        >
-          <JobDetailContent params={params} />
-        </Suspense>
-      </main>
-      <SiteFooter />
-    </div>
+    <PublicPage>
+      <Suspense fallback={<JobDetailLoading />}>
+        <JobDetailContent params={params} />
+      </Suspense>
+    </PublicPage>
   );
 }

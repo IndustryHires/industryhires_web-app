@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { UploadSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -69,7 +68,7 @@ export function ImageUpload({
     <div className="flex flex-wrap items-center gap-4">
       <div
         className={cn(
-          "flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-border bg-subtle text-lg font-semibold text-muted-fg",
+          "flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden bg-(--bg-canvas) text-2xl font-bold",
           shape === "circle" ? "rounded-full" : "rounded-xl",
         )}
       >
@@ -83,8 +82,8 @@ export function ImageUpload({
       </div>
 
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-text">{title}</p>
-        <p className="mt-0.5 text-xs text-muted-fg">{hint}</p>
+        <p className="font-semibold">{title}</p>
+        <p className="text-sm text-muted-fg">{hint}</p>
         <input
           ref={inputRef}
           type="file"
@@ -107,7 +106,6 @@ export function ImageUpload({
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
         >
-          <UploadSimple size={14} aria-hidden="true" />
           {src ? "Replace image" : "Upload image"}
         </Button>
       </div>

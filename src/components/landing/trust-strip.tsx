@@ -2,8 +2,6 @@ import Link from "next/link";
 import { MapPin, ShieldCheck, CheckCircle, LockKey } from "@phosphor-icons/react/dist/ssr";
 import type { TaxonomyItem } from "@/lib/api/types";
 
-const fallbackBelts = ["Ankleshwar", "Panoli", "Jhagadia", "Dahej"];
-
 export function TrustStrip({ locations = [] }: { locations?: TaxonomyItem[] }) {
   return (
     <section className="border-b border-border bg-canvas">
@@ -11,7 +9,7 @@ export function TrustStrip({ locations = [] }: { locations?: TaxonomyItem[] }) {
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
-              Active Industrial Corridors
+              Hiring locations
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {locations.length > 0
@@ -22,19 +20,19 @@ export function TrustStrip({ locations = [] }: { locations?: TaxonomyItem[] }) {
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-text transition-colors hover:border-accent hover:text-accent"
                     >
                       <MapPin size={13} weight="fill" className="text-accent" aria-hidden="true" />
-                      {loc.name} GIDC
+                      {loc.name}
                     </Link>
                   ))
-                : fallbackBelts.map((belt) => (
+                : [
                     <Link
-                      key={belt}
-                      href={`/jobs?q=${encodeURIComponent(belt)}`}
+                      key="all"
+                      href="/jobs"
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-text transition-colors hover:border-accent hover:text-accent"
                     >
                       <MapPin size={13} weight="fill" className="text-accent" aria-hidden="true" />
-                      {belt} GIDC
-                    </Link>
-                  ))}
+                      All locations
+                    </Link>,
+                  ]}
             </div>
           </div>
 

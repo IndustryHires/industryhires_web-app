@@ -20,12 +20,13 @@ export class ApiError extends Error {
   }
 }
 
-function formatApiErrorMessage(
-  statusText: string,
-  err: ApiErrorBody | null,
-): string {
-  const base =
-    err?.error?.message || err?.message || statusText || "Request failed";
+/** The API's own message when there is one, otherwise the given words. */
+export function errorText(err: unknown, otherwise: string) {
+  return err instanceof Error && err.message ? err.message : otherwise;
+}
+
+function formatApiErrorMessage(statusText: string, err: ApiErrorBody | null): string {
+  const base = err?.error?.message || err?.message || statusText || "Request failed";
   const details = err?.error?.details;
   if (
     details &&
@@ -33,9 +34,7 @@ function formatApiErrorMessage(
     "missing" in details &&
     Array.isArray((details as { missing: unknown }).missing)
   ) {
-    const missing = (details as { missing: unknown[] }).missing
-      .map(String)
-      .filter(Boolean);
+    const missing = (details as { missing: unknown[] }).missing.map(String).filter(Boolean);
     if (missing.length > 0) {
       return `${base}: ${missing.join(", ")}`;
     }
@@ -48,6 +47,8 @@ type RequestOptions = {
   body?: unknown;
   auth?: boolean;
   csrf?: boolean;
+  /** Use this token instead of the one in the session. Needed before a session exists. */
+  csrfToken?: string;
   signal?: AbortSignal;
   /** Skip one refresh retry (used by refresh itself). */
   skipRefresh?: boolean;
@@ -59,8 +60,7 @@ export async function refreshSession(): Promise<AuthSessionPayload | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       const existing = readSession();
-      const csrf =
-        existing?.csrfToken || readBrowserCookie("ih_csrf") || undefined;
+      const csrf = existing?.csrfToken || readBrowserCookie("ih_csrf") || undefined;
       const headers: Record<string, string> = {
         Accept: "application/json",
       };
@@ -97,15 +97,13 @@ export async function refreshSession(): Promise<AuthSessionPayload | null> {
   return refreshPromise;
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const {
     method = "GET",
     body,
     auth = false,
     csrf = false,
+    csrfToken,
     signal,
     skipRefresh = false,
   } = options;
@@ -122,9 +120,8 @@ export async function apiRequest<T>(
   if (auth && session?.accessToken) {
     headers.Authorization = `Bearer ${session.accessToken}`;
   }
-  if (csrf && session?.csrfToken) {
-    headers["x-csrf-token"] = session.csrfToken;
-  }
+  const csrfHeader = csrfToken ?? (csrf ? session?.csrfToken : undefined);
+  if (csrfHeader) headers["x-csrf-token"] = csrfHeader;
 
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
@@ -208,10 +205,7 @@ export async function apiBlob(
   return { blob: await res.blob(), filename: match?.[1] };
 }
 
-export async function apiData<T>(
-  path: string,
-  options?: RequestOptions,
-): Promise<T> {
+export async function apiData<T>(path: string, options?: RequestOptions): Promise<T> {
   const envelope = await apiRequest<ApiEnvelope<T>>(path, options);
   return envelope.data;
 }

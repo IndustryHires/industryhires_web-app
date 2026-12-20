@@ -35,6 +35,14 @@ test.describe("Responsive layout, overflow & scroll-visibility verification", ()
           window.scrollTo(0, 0);
         });
 
+        // Lazy images below the fold are not fetched by the instant scroll above; load them
+        // all so the broken-image check only flags images that genuinely fail to load.
+        await page.evaluate(async () => {
+          const imgs = Array.from(document.querySelectorAll("img"));
+          imgs.forEach((img) => (img.loading = "eager"));
+          await Promise.all(imgs.map((img) => img.decode().catch(() => undefined)));
+        });
+
         const metrics = await page.evaluate(() => {
           const overflow =
             document.documentElement.scrollWidth > window.innerWidth + 1;

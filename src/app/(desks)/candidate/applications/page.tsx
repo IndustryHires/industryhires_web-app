@@ -3,149 +3,135 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarBlank, FileText, MapPin } from "@phosphor-icons/react";
+import { nextInterview, OPEN_STATUSES, StageBar } from "@/components/applications/parts";
 import { Button } from "@/components/ui/button";
+import { FilterPills, PageHeader } from "@/components/ui/page";
+import { PaginationBar } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyPanel, ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { listMyApplications } from "@/lib/api/applications";
+import { listMyApplications, type ApplicationDto } from "@/lib/api/applications";
 import { formatDateTime, formatShortDate } from "@/lib/jobs-format";
+import { interviewModeLabel } from "@/lib/labels";
 
-type FilterBucket = "all" | "screening" | "active" | "closed";
+/** The API returns at most 100 at a time, which covers nearly every candidate in one page. */
+const LIMIT = 100;
+
+type View = "all" | "open" | "done";
+
+const isOpen = (app: ApplicationDto) => OPEN_STATUSES.includes(app.status);
 
 export default function CandidateApplicationsPage() {
-  const [bucket, setBucket] = useState<FilterBucket>("all");
+  const [view, setView] = useState<View>("all");
+  const [page, setPage] = useState(1);
 
-  const appsQuery = useQuery({
-    queryKey: ["candidate", "applications"],
-    queryFn: ({ signal }) => listMyApplications("page=1&limit=50", signal),
+  const query = useQuery({
+    queryKey: ["candidate", "applications", "page", page],
+    queryFn: ({ signal }) => listMyApplications(`page=${page}&limit=${LIMIT}`, signal),
   });
 
-  const allApps = appsQuery.data?.data ?? [];
-  const filtered = allApps.filter((app) => {
-    if (bucket === "all") return true;
-    if (bucket === "screening") {
-      return ["APPLIED", "UNDER_SCREENING", "ON_HOLD"].includes(app.status);
-    }
-    if (bucket === "active") {
-      return ["SHORTLISTED", "INTERVIEW", "SELECTED"].includes(app.status);
-    }
-    return ["NOT_SHORTLISTED", "REJECTED", "CLOSED"].includes(app.status);
-  });
+  const all = query.data?.data ?? [];
+  const total = query.data?.meta?.total ?? all.length;
+  const views: Record<View, ApplicationDto[]> = {
+    all,
+    open: all.filter(isOpen),
+    done: all.filter((app) => !isOpen(app)),
+  };
+  const shown = views[view];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-            My Applications
-          </h1>
-          <p className="mt-1 text-sm text-muted-fg">
-            Track every role through IndustryHires screening, employer release, interviews, and outcomes.
-          </p>
-        </div>
-        <Button asChild size="md">
-          <Link href="/jobs">Browse open roles</Link>
-        </Button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Your applications"
+        description="See where each one has got to. We also email you when something changes."
+        actions={
+          <Button asChild>
+            <Link href="/jobs">Find more jobs</Link>
+          </Button>
+        }
+      />
 
-      <Tabs value={bucket} onValueChange={(v) => setBucket(v as FilterBucket)}>
-        <TabsList>
-          <TabsTrigger value="all">All ({allApps.length})</TabsTrigger>
-          <TabsTrigger value="screening">In Screening</TabsTrigger>
-          <TabsTrigger value="active">Shortlisted &amp; Interviews</TabsTrigger>
-          <TabsTrigger value="closed">Closed / Outcomes</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={bucket} className="mt-6">
-      {appsQuery.isLoading ? (
+      {query.isLoading ? (
         <ListSkeleton rows={4} />
-      ) : appsQuery.isError ? (
+      ) : query.isError ? (
         <ErrorPanel
-          message="Could not load your applications."
-          onRetry={() => appsQuery.refetch()}
+          title="Could not load your applications"
+          message="Check your connection and try again."
+          onRetry={() => query.refetch()}
         />
-      ) : filtered.length === 0 ? (
+      ) : total === 0 ? (
         <EmptyPanel
-          title={allApps.length === 0 ? "No applications submitted yet" : "No applications in this category"}
-          body={
-            allApps.length === 0
-              ? "Browse verified industrial roles and apply with your primary resume."
-              : "Switch tabs to inspect applications in other stages."
-          }
+          title="You have not applied for a job yet"
+          body="Find a job that fits, choose a resume and send it. You can follow it here."
           action={
-            allApps.length === 0 ? (
-              <Button asChild size="sm">
-                <Link href="/jobs">Explore open roles</Link>
-              </Button>
-            ) : undefined
+            <Button asChild>
+              <Link href="/jobs">Find jobs</Link>
+            </Button>
           }
         />
       ) : (
-        <ul className="space-y-3">
-          {filtered.map((app) => {
-            const nextInterview = app.interviews?.[0];
-            return (
-              <li key={app.id}>
-                <Link
-                  href={`/candidate/applications/${app.id}`}
-                  className="group block rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-accent"
-                >
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <>
+          <FilterPills
+            label="Show applications"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "all", label: "All", count: total },
+              { value: "open", label: "In progress", count: views.open.length },
+              { value: "done", label: "Finished", count: views.done.length },
+            ]}
+          />
+          {shown.length === 0 && (
+            <EmptyPanel title="Nothing here" body="No applications match this choice." />
+          )}
+          <ul className="space-y-2">
+            {shown.map((app) => {
+              const interview = nextInterview(app.interviews, query.dataUpdatedAt);
+              return (
+                <li key={app.id} className="panel p-5 sm:p-7">
+                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-base font-bold text-text group-hover:text-accent">
+                      <h2>
+                        <Link
+                          href={`/candidate/applications/${app.id}`}
+                          className="text-xl font-bold underline-offset-4 hover:underline"
+                        >
                           {app.job?.title ?? "Application"}
-                        </h2>
-                        <StatusBadge status={app.status} />
-                      </div>
-                      <p className="mt-1 text-xs text-text-secondary">
-                        {app.job?.organization?.name ?? "Verified organization"}
+                        </Link>
+                      </h2>
+                      <p className="text-text-secondary">
+                        {[app.job?.organization?.name, app.job?.location?.name]
+                          .filter(Boolean)
+                          .join(", ")}
                       </p>
-
-                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-fg">
-                        {app.job?.location?.name && (
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin size={13} aria-hidden="true" />
-                            {app.job.location.name}, Gujarat
-                          </span>
-                        )}
-                        {app.resume?.fileName && (
-                          <span className="inline-flex items-center gap-1">
-                            <FileText size={13} aria-hidden="true" />
-                            {app.resume.fileName}
-                          </span>
-                        )}
-                        {app.createdAt && (
-                          <span data-visual-mask className="tabular-nums">
-                            Applied {formatShortDate(app.createdAt)}
-                          </span>
-                        )}
-                      </div>
-
-                      {nextInterview && (
-                        <div className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent">
-                          <CalendarBlank size={14} aria-hidden="true" />
-                          <span data-visual-mask>
-                            Interview: {formatDateTime(nextInterview.scheduledAt)} ({nextInterview.mode.replace("_", " ")})
-                          </span>
-                        </div>
-                      )}
                     </div>
-
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent">
-                      View timeline
-                      <ArrowRight size={14} weight="bold" aria-hidden="true" />
-                    </span>
+                    <StatusBadge status={app.status} />
                   </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+
+                  <div className="mt-4 max-w-2xl">
+                    <StageBar status={app.status} labels />
+                  </div>
+
+                  {interview && (
+                    <p className="mt-4 font-semibold">
+                      Interview on{" "}
+                      <span data-visual-mask>{formatDateTime(interview.scheduledAt)}</span>,{" "}
+                      {interviewModeLabel(interview.mode)?.toLowerCase()}
+                    </p>
+                  )}
+
+                  <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-fg">
+                    <span data-visual-mask>Applied {formatShortDate(app.createdAt)}</span>
+                    {app.resume?.fileName && (
+                      <span className="break-all">Resume: {app.resume.fileName}</span>
+                    )}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          <PaginationBar page={page} limit={LIMIT} total={total} onPageChange={setPage} />
+        </>
       )}
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 
 export function PaginationBar({
@@ -21,14 +20,9 @@ export function PaginationBar({
   const end = Math.min(total, page * limit);
 
   return (
-    <nav
-      aria-label="Pagination"
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
-    >
-      <p className="text-xs text-muted-fg tabular-nums">
-        Showing <span className="font-medium text-text">{start}</span>–
-        <span className="font-medium text-text">{end}</span> of{" "}
-        <span className="font-medium text-text">{total}</span>
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 pt-2">
+      <p className="text-sm text-text-secondary tabular-nums">
+        Showing {start} to {end} of {total}
       </p>
       <div className="flex items-center gap-2">
         <Button
@@ -38,10 +32,9 @@ export function PaginationBar({
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
-          <CaretLeft size={14} weight="bold" aria-hidden="true" />
           Previous
         </Button>
-        <span className="px-2 text-xs font-medium text-text-secondary tabular-nums">
+        <span className="px-1 text-sm tabular-nums">
           Page {page} of {totalPages}
         </span>
         <Button
@@ -52,7 +45,6 @@ export function PaginationBar({
           onClick={() => onPageChange(page + 1)}
         >
           Next
-          <CaretRight size={14} weight="bold" aria-hidden="true" />
         </Button>
       </div>
     </nav>

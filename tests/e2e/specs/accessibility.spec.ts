@@ -92,9 +92,9 @@ test.describe("WCAG 2.2 AA Accessibility Audit (Foundry Ledger Light)", () => {
     // Open mobile drawer on 375px and close with Escape
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await expect(page.getByText("IndustryHires Gujarat")).toBeVisible();
+    await expect(page.getByText("Plant jobs worldwide")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByText("IndustryHires Gujarat")).not.toBeVisible();
+    await expect(page.getByText("Plant jobs worldwide")).not.toBeVisible();
 
     guard.assertClean();
   });

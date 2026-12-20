@@ -1,32 +1,27 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { Button } from "@/components/ui/button";
-import { boardClass } from "@/lib/board";
-import "./(public)/board.css";
+import { PublicPage } from "@/components/public-page";
+import "./(public)/site.css";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <div className={`${boardClass} flex min-h-screen flex-col`}>
-      <SiteHeader />
-      <main
-        id="main-content"
-        className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center px-4 py-20 sm:px-6"
-      >
-        <h1 className="font-display text-4xl leading-tight">Page not found</h1>
-        <p className="mt-3 text-base leading-relaxed">
-          The job may have closed, or the link may be out of date.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button asChild>
-            <Link href="/jobs">Find jobs</Link>
-          </Button>
-          <Button asChild variant="secondary">
-            <Link href="/">Go to homepage</Link>
-          </Button>
+    <div className="board flex flex-1 flex-col">
+      <PublicPage>
+        <div className="page-copy">
+          <h1 className="display page-title">Page not found</h1>
+          <p className="page-lead">The job may have closed, or the link may be out of date.</p>
+          <div className="actions">
+            <Link href="/jobs" className="button button-ink">
+              Find jobs
+            </Link>
+            <Link href="/" className="button button-white">
+              Go to homepage
+            </Link>
+          </div>
         </div>
-      </main>
-      <SiteFooter />
+      </PublicPage>
     </div>
   );
 }

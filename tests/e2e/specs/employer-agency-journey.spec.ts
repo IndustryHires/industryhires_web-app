@@ -66,6 +66,9 @@ test.describe("Employer & Agency workflows", () => {
     await page
       .getByLabel("Job title")
       .fill("Senior Mechanical Maintenance Engineer");
+    // The seeded draft has no HR contact, which is required before submitting.
+    await page.getByLabel("HR contact name").fill("Meera Shah");
+    await page.getByLabel("HR contact email").fill("hr@example.com");
     await page.getByRole("button", { name: "Save & submit for review" }).click();
     await page.waitForURL(`**/org/jobs/${ids.jobDraftId}`);
     await expect(
@@ -83,13 +86,13 @@ test.describe("Employer & Agency workflows", () => {
     // Team management: invite recruiter (existing user or new email inline)
     await page.goto("/org/members");
     await expect(
-      page.getByRole("table").getByText("recruiter@narmada-chem.demo"),
+      page.getByRole("table").getByText("recruiter@narmada-chem.demo").first(),
     ).toBeVisible();
     const newRecruiterEmail = `plant.hr.${Date.now()}@narmada-chem.demo`;
     await page.getByLabel("Colleague email").fill(newRecruiterEmail);
     await page.getByRole("button", { name: "Invite member" }).click();
     await expect(
-      page.getByRole("table").getByText(newRecruiterEmail),
+      page.getByRole("table").getByText(newRecruiterEmail).first(),
     ).toBeVisible();
 
     guard.assertClean();
@@ -113,9 +116,23 @@ test.describe("Employer & Agency workflows", () => {
       .fill(
         "Lead HAZOP studies, process safety audits, and PSM compliance across continuous chemical units in Panoli GIDC.",
       );
+    // Every field required for submission, so only the mandate check can block it.
+    await page.getByLabel("Estate").selectOption({ label: "Panoli" });
+    await page.getByLabel("Department").selectOption({ label: "EHS" });
+    await page.getByLabel("Industry").selectOption({ label: "Specialty Chemicals" });
+    await page.getByLabel("Least experience (years)").fill("5");
+    await page.getByRole("group", { name: "Required job skills" })
+      .getByRole("button", { name: "Process Safety" }).click();
+    await page.getByRole("group", { name: "Job qualifications" })
+      .getByRole("button", { name: "B.E." }).click();
+    const closing = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await page.getByLabel("Closing date").fill(closing);
+    await page.getByLabel("HR contact name").fill("Meera Shah");
+    await page.getByLabel("HR contact email").fill("hr@example.com");
     await page
       .getByRole("textbox", { name: "Client company name" })
       .fill("Bharuch Fluorochem Ltd");
+    await page.getByLabel("Agency contact person").fill("Rohan Desai");
 
     // Attempt submit for moderation without confirming mandate -> validation error
     await page.getByRole("button", { name: "Save & submit for review" }).click();

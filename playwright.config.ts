@@ -56,7 +56,7 @@ export default defineConfig({
         REFRESH_TOKEN_TTL: "7d",
         COOKIE_SECURE: "false",
         COOKIE_SAME_SITE: "lax",
-        ADMIN_SEED_EMAIL: "admin@industryhires.local",
+        ADMIN_SEED_EMAIL: "admin@vacenco.local",
         ADMIN_SEED_PASSWORD: "ChangeMeAdmin123!",
       },
     },

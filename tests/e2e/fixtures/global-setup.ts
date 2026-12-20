@@ -34,7 +34,7 @@ export default async function globalSetup() {
         NODE_ENV: "test",
         DATABASE_URL: dbUrl,
         DIRECT_URL: dbUrl,
-        ADMIN_SEED_EMAIL: "admin@industryhires.local",
+        ADMIN_SEED_EMAIL: "admin@vacenco.local",
         ADMIN_SEED_PASSWORD: "ChangeMeAdmin123!",
       },
     },

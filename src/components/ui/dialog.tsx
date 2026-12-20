@@ -23,46 +23,36 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#23272A]/45 backdrop-blur-[2px]" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/55" />
       <DialogPrimitive.Content
         role={role ?? "dialog"}
-        onPointerDownOutside={
-          preventOutsideClose ? (e) => e.preventDefault() : undefined
-        }
-        onInteractOutside={
-          preventOutsideClose ? (e) => e.preventDefault() : undefined
-        }
+        onPointerDownOutside={preventOutsideClose ? (e) => e.preventDefault() : undefined}
+        onInteractOutside={preventOutsideClose ? (e) => e.preventDefault() : undefined}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border-strong bg-elevated p-6 text-text shadow-elevated focus:outline-none",
+          "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl bg-white p-6 text-text [--btn-quiet:var(--bg-canvas)] sm:p-8 focus:outline-none",
           className,
         )}
       >
         {children}
         <DialogPrimitive.Close
           aria-label="Close dialog"
-          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-fg transition-colors hover:bg-subtle hover:text-text cursor-pointer"
+          className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-(--bg-canvas) cursor-pointer"
         >
-          <X size={16} weight="bold" aria-hidden="true" />
+          <X size={18} weight="bold" aria-hidden="true" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );
 }
 
-export function DialogHeader({
-  title,
-  description,
-}: {
-  title: string;
-  description?: string;
-}) {
+export function DialogHeader({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="pr-8">
-      <DialogPrimitive.Title className="font-display text-2xl leading-tight text-text">
+    <div className="pr-10">
+      <DialogPrimitive.Title className="display text-2xl text-balance sm:text-3xl">
         {title}
       </DialogPrimitive.Title>
       {description && (
-        <DialogPrimitive.Description className="mt-1.5 text-sm leading-relaxed text-text-secondary">
+        <DialogPrimitive.Description className="mt-2 text-text-secondary">
           {description}
         </DialogPrimitive.Description>
       )}
@@ -70,20 +60,9 @@ export function DialogHeader({
   );
 }
 
-export function DialogFooter({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function DialogFooter({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        "mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
-    >
+    <div className={cn("mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}>
       {children}
     </div>
   );

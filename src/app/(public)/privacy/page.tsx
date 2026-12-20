@@ -1,84 +1,63 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+import { LegalPage } from "@/components/marketing/legal-page";
 
 export const metadata: Metadata = {
   title: "Privacy & Consent Policy",
   description:
-    "How IndustryHires collects, screens, and shares candidate profiles and resumes only after explicit consent and admin release.",
+    "How Vacenco collects, screens, and shares candidate profiles and resumes only after explicit consent and admin release.",
 };
 
 export default function PrivacyPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <SiteHeader />
-      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 sm:px-6">
-        <p className="font-mono-code text-xs font-semibold uppercase tracking-wider text-accent">
-          Trust &amp; Governance
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-bold text-text">
-          Privacy &amp; Consent Policy
-        </h1>
-        <p className="mt-3 text-sm text-muted-fg">
-          Effective date: December 2026 · IndustryHires Gujarat Industrial Recruitment Platform
-        </p>
-
-        <div className="mt-8 space-y-6 rounded-2xl border border-border bg-surface p-6 text-sm leading-relaxed text-text-secondary shadow-card sm:p-8">
-          <section>
-            <h2 className="font-display text-lg font-bold text-text">
-              1. Consent-Gated Application Sharing
-            </h2>
-            <p className="mt-2">
-              When you apply to a published role on IndustryHires, we record an
-              auditable consent entry confirming that you authorize our
-              screening operations team to evaluate your application and release
-              your profile and immutable resume snapshot to the relevant
-              verified employer or mandated agency only if shortlisted.
+    <LegalPage
+      title="Privacy & Consent Policy"
+      intro="Effective from December 2026."
+      sections={[
+        {
+          title: "Sharing your application",
+          body: (
+            <p>
+              When you apply to a job, we record your consent. It allows our screening team to
+              review your application and, only if you are shortlisted, to send your profile and the
+              resume you applied with to the verified employer or agency for that job.
             </p>
-          </section>
-
-          <section>
-            <h2 className="font-display text-lg font-bold text-text">
-              2. Private Resume Storage &amp; Time-Limited Access
-            </h2>
-            <p className="mt-2">
-              Resumes and organization verification documents are stored in
-              private object storage. Downloads require authentication,
-              authorization checks, and short-lived presigned URLs, and every
-              download issuance is recorded in our security audit log.
+          ),
+        },
+        {
+          title: "Storing your resume",
+          body: (
+            <p>
+              Resumes and company documents are kept in private storage. To open one, a person must
+              be signed in and allowed to see it, and the download link works only for a short time.
+              We record every download in our audit log.
             </p>
-          </section>
-
-          <section>
-            <h2 className="font-display text-lg font-bold text-text">
-              3. Data Isolation Between Organizations
-            </h2>
-            <p className="mt-2">
-              Employers and agencies cannot view candidate applications until an
-              IndustryHires administrator explicitly creates a release record
-              for that specific application and organization. Unrelated
-              organizations never receive access to your profile or resume.
+          ),
+        },
+        {
+          title: "Keeping employers apart",
+          body: (
+            <p>
+              Employers and agencies cannot see your application until a Vacenco
+              administrator sends it to them. This is done for one application and one organization
+              at a time. Other organizations never receive your profile or resume.
             </p>
-          </section>
-
-          <section>
-            <h2 className="font-display text-lg font-bold text-text">
-              4. Managing Your Data
-            </h2>
-            <p className="mt-2">
-              You may update your industrial profile, preferences, or soft-delete
-              profile resumes at any time from your{" "}
-              <Link href="/candidate/profile" className="font-medium text-accent underline underline-offset-2">
-                Candidate Portal
+          ),
+        },
+        {
+          title: "Managing your data",
+          body: (
+            <p>
+              You can change your profile and preferences, or delete resumes, at any time from{" "}
+              <Link href="/candidate/profile" className="link">
+                your profile
               </Link>
-              . Existing submitted application snapshots remain intact for
+              . Applications you have already sent keep the details and resume you applied with, for
               compliance and active hiring records.
             </p>
-          </section>
-        </div>
-      </main>
-      <SiteFooter />
-    </div>
+          ),
+        },
+      ]}
+    />
   );
 }

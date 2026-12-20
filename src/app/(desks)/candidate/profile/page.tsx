@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/field";
 import { ImageUpload } from "@/components/ui/image-upload";
+import { PageHeader, Panel } from "@/components/ui/page";
 import { MultiSelectChips } from "@/components/ui/multi-select-chips";
 import { ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StatusBadge } from "@/components/ui/status-badge";
 import {
   getMyCandidateProfile,
   requestAccountDeletion,
@@ -20,11 +21,7 @@ import {
 } from "@/lib/api/candidates";
 import { getTaxonomies } from "@/lib/api/taxonomy";
 import { ApiError } from "@/lib/api/client";
-import type {
-  CurrentEmploymentStatus,
-  JobSearchStatus,
-  TaxonomyBundle,
-} from "@/lib/api/types";
+import type { CurrentEmploymentStatus, JobSearchStatus, TaxonomyBundle } from "@/lib/api/types";
 import {
   EMPLOYMENT_STATUS_OPTIONS,
   JOB_SEARCH_STATUS_OPTIONS,
@@ -58,7 +55,8 @@ export default function CandidateProfilePage() {
   if (profileQuery.isError || !profileQuery.data) {
     return (
       <ErrorPanel
-        message="Unable to load your candidate profile."
+        title="Could not load your profile"
+        message="Check your connection and try again."
         onRetry={() => profileQuery.refetch()}
       />
     );
@@ -96,17 +94,13 @@ function CandidateProfileForm({
   const [industrialExperienceYears, setIndustrialExperienceYears] = useState(
     p.industrialExperienceYears != null ? String(p.industrialExperienceYears) : "",
   );
-  const [departmentId, setDepartmentId] = useState(
-    p.departmentId ?? p.department?.id ?? "",
-  );
+  const [departmentId, setDepartmentId] = useState(p.departmentId ?? p.department?.id ?? "");
   const [qualificationId, setQualificationId] = useState(
     p.qualificationId ?? p.qualification?.id ?? "",
   );
   const [specialization, setSpecialization] = useState(p.specialization ?? "");
   const [skillIds, setSkillIds] = useState<string[]>(() =>
-    (p.skills ?? [])
-      .map((s) => s.skill?.id ?? s.skillId)
-      .filter((x): x is string => Boolean(x)),
+    (p.skills ?? []).map((s) => s.skill?.id ?? s.skillId).filter((x): x is string => Boolean(x)),
   );
   const [preferredLocationIds, setPreferredLocationIds] = useState<string[]>(
     p.preferredLocationIds ?? [],
@@ -133,8 +127,7 @@ function CandidateProfileForm({
         throw new Error("Full name must be at least 2 characters.");
       }
       const totalExp = totalExperienceYears !== "" ? Number(totalExperienceYears) : null;
-      const indExp =
-        industrialExperienceYears !== "" ? Number(industrialExperienceYears) : null;
+      const indExp = industrialExperienceYears !== "" ? Number(industrialExperienceYears) : null;
       const curSal = currentSalary !== "" ? Number(currentSalary) : null;
       const salMin = expectedSalaryMin !== "" ? Number(expectedSalaryMin) : null;
       const salMax = expectedSalaryMax !== "" ? Number(expectedSalaryMax) : null;
@@ -142,7 +135,7 @@ function CandidateProfileForm({
       const trimmedPhone = phone.trim();
 
       if (trimmedPhone && (trimmedPhone.length < 8 || trimmedPhone.length > 20)) {
-        throw new Error("Enter a valid mobile number (8–20 characters).");
+        throw new Error("Enter a valid mobile number (8 to 20 characters).");
       }
       for (const [label, value] of [
         ["Current salary", curSal],
@@ -168,8 +161,7 @@ function CandidateProfileForm({
         currentCity: currentCity.trim() || null,
         designation: designation.trim() || null,
         currentCompany: currentCompany.trim() || null,
-        currentEmploymentStatus:
-          currentEmploymentStatus || null,
+        currentEmploymentStatus: currentEmploymentStatus || null,
         totalExperienceYears: totalExp,
         industrialExperienceYears: indExp,
         departmentId: departmentId || null,
@@ -192,313 +184,303 @@ function CandidateProfileForm({
     },
     onError: (err) => {
       toast.error(
-        err instanceof ApiError || err instanceof Error
-          ? err.message
-          : "Unable to save profile.",
+        err instanceof ApiError || err instanceof Error ? err.message : "Unable to save profile.",
       );
     },
   });
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        saveMutation.mutate();
-      }}
-      className="space-y-6"
-    >
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-            Profile &amp; Preferences
-          </h1>
-          <p className="mt-1 text-sm text-muted-fg">
-            Structured plant experience, industrial skills, and Gujarat belt preferences used during screening.
-          </p>
+    <div className="space-y-3">
+      <form
+        id="profile-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          saveMutation.mutate();
+        }}
+        className="space-y-3"
+      >
+        <PageHeader
+          title={<>Profile &amp; preferences</>}
+          description="Our team reads this when you apply. Employers see it only after you are shortlisted."
+          badge={
+            p.profileVerifiedAt ? (
+              <StatusBadge status="VERIFIED" label="Checked by our team" />
+            ) : undefined
+          }
+        />
+
+        <Panel title="About you">
+          <div className="mb-6">
+            <ProfilePhoto
+              initials={initialsOf(p.fullName)}
+              hasPhoto={Boolean(p.profilePhotoKey)}
+              currentUrl={p.profilePhotoUrl}
+            />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Full name" htmlFor="prof-name" required>
+              <TextInput
+                id="prof-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
+            </Field>
+            <Field
+              label="Email"
+              htmlFor="prof-email"
+              hint="Your login email can’t be changed here."
+            >
+              <TextInput
+                id="prof-email"
+                type="email"
+                value={p.user?.email ?? ""}
+                readOnly
+                disabled
+              />
+            </Field>
+            <Field
+              label="Mobile number"
+              htmlFor="prof-phone"
+              hint="We call this number when we screen you."
+            >
+              <TextInput
+                id="prof-phone"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+91 98765 43210"
+                minLength={8}
+                maxLength={20}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </Field>
+            <Field label="Current city" htmlFor="prof-city">
+              <TextInput
+                id="prof-city"
+                placeholder="For example, Rotterdam"
+                value={currentCity}
+                onChange={(e) => setCurrentCity(e.target.value)}
+              />
+            </Field>
+          </div>
+        </Panel>
+
+        <Panel title="Your work">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Current designation" htmlFor="prof-designation">
+              <TextInput
+                id="prof-designation"
+                placeholder="For example, Senior Process Engineer"
+                value={designation}
+                onChange={(e) => setDesignation(e.target.value)}
+              />
+            </Field>
+            <Field label="Current or last company" htmlFor="prof-company">
+              <TextInput
+                id="prof-company"
+                placeholder="For example, Northline Specialty Chemicals Ltd"
+                value={currentCompany}
+                onChange={(e) => setCurrentCompany(e.target.value)}
+              />
+            </Field>
+            <Field label="Employment status" htmlFor="prof-emp-status">
+              <Select
+                id="prof-emp-status"
+                value={currentEmploymentStatus}
+                onChange={(e) =>
+                  setCurrentEmploymentStatus(e.target.value as CurrentEmploymentStatus | "")
+                }
+              >
+                <option value="">Select status</option>
+                {EMPLOYMENT_STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Department" htmlFor="prof-dept">
+              <Select
+                id="prof-dept"
+                value={departmentId}
+                onChange={(e) => setDepartmentId(e.target.value)}
+              >
+                <option value="">Select department</option>
+                {(tax?.departments ?? []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Total experience (years)" htmlFor="prof-total-exp">
+              <TextInput
+                id="prof-total-exp"
+                type="number"
+                min={0}
+                max={60}
+                step="0.5"
+                value={totalExperienceYears}
+                onChange={(e) => setTotalExperienceYears(e.target.value)}
+              />
+            </Field>
+            <Field label="Plant experience (years)" htmlFor="prof-ind-exp">
+              <TextInput
+                id="prof-ind-exp"
+                type="number"
+                min={0}
+                max={60}
+                step="0.5"
+                value={industrialExperienceYears}
+                onChange={(e) => setIndustrialExperienceYears(e.target.value)}
+              />
+            </Field>
+          </div>
+        </Panel>
+
+        <Panel title="Education and skills">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Highest qualification" htmlFor="prof-qual">
+              <Select
+                id="prof-qual"
+                value={qualificationId}
+                onChange={(e) => setQualificationId(e.target.value)}
+              >
+                <option value="">Select qualification</option>
+                {(tax?.qualifications ?? []).map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field
+              label="Specialization"
+              htmlFor="prof-spec"
+              hint="For example, chemical engineering or industrial safety"
+            >
+              <TextInput
+                id="prof-spec"
+                value={specialization}
+                onChange={(e) => setSpecialization(e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="mt-6">
+            <p className="text-sm font-semibold">
+              Skills{skillIds.length > 0 && ` (${skillIds.length} chosen)`}
+            </p>
+            <div className="mt-2">
+              <MultiSelectChips
+                items={tax?.skills ?? []}
+                selectedIds={skillIds}
+                onChange={setSkillIds}
+                ariaLabel="Industrial skills"
+                emptyLabel={OPTIONS_MISSING}
+              />
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="The job you want">
+          <p className="text-sm font-semibold">Where you want to work</p>
+          <div className="mb-6 mt-2">
+            <MultiSelectChips
+              items={tax?.locations ?? []}
+              selectedIds={preferredLocationIds}
+              onChange={setPreferredLocationIds}
+              ariaLabel="Where you want to work"
+              emptyLabel={OPTIONS_MISSING}
+            />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Are you looking for a job?" htmlFor="prof-search-status">
+              <Select
+                id="prof-search-status"
+                value={jobSearchStatus}
+                onChange={(e) => setJobSearchStatus(e.target.value as JobSearchStatus | "")}
+              >
+                <option value="">Select availability</option>
+                {JOB_SEARCH_STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Notice period (days)" htmlFor="prof-notice">
+              <TextInput
+                id="prof-notice"
+                type="number"
+                min={0}
+                max={365}
+                step={1}
+                placeholder="For example, 30"
+                value={noticePeriodDays}
+                onChange={(e) => setNoticePeriodDays(e.target.value)}
+              />
+            </Field>
+            <Field label="Current salary (₹ a year)" htmlFor="prof-sal-current">
+              <TextInput
+                id="prof-sal-current"
+                type="number"
+                min={0}
+                step={50000}
+                placeholder="For example, 500000"
+                value={currentSalary}
+                onChange={(e) => setCurrentSalary(e.target.value)}
+              />
+            </Field>
+            <Field label="Expected salary from (₹ a year)" htmlFor="prof-sal-min">
+              <TextInput
+                id="prof-sal-min"
+                type="number"
+                min={0}
+                step={50000}
+                placeholder="For example, 600000"
+                value={expectedSalaryMin}
+                onChange={(e) => setExpectedSalaryMin(e.target.value)}
+              />
+            </Field>
+            <Field label="Expected salary to (₹ a year)" htmlFor="prof-sal-max">
+              <TextInput
+                id="prof-sal-max"
+                type="number"
+                min={0}
+                step={50000}
+                placeholder="For example, 900000"
+                value={expectedSalaryMax}
+                onChange={(e) => setExpectedSalaryMax(e.target.value)}
+              />
+            </Field>
+          </div>
+        </Panel>
+
+        {/* Stays in reach on a long form. */}
+        <div className="sticky bottom-0 z-10 -mx-4 bg-(--bg-canvas) px-4 py-3 sm:mx-0 sm:px-0">
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full sm:w-auto"
+            loading={saveMutation.isPending}
+          >
+            Save changes
+          </Button>
         </div>
-        <Button type="submit" loading={saveMutation.isPending} size="md">
-          Save changes
-        </Button>
+      </form>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <ConsentWithdrawCard />
+        <AccountDeletionCard />
       </div>
-
-      <ProfilePhotoCard
-        initials={initialsOf(p.fullName)}
-        hasPhoto={Boolean(p.profilePhotoKey)}
-        currentUrl={p.profilePhotoUrl}
-      />
-
-      <Tabs defaultValue="basic">
-        <TabsList>
-          <TabsTrigger value="basic">Basic &amp; Experience</TabsTrigger>
-          <TabsTrigger value="skills">Department, Skills &amp; Education</TabsTrigger>
-          <TabsTrigger value="preferences">Belts, Salary &amp; Notice</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="basic">
-          <div className="rounded-xl border border-border bg-surface p-6 shadow-card">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="Full name" htmlFor="prof-name" required>
-                <TextInput
-                  id="prof-name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                />
-              </Field>
-              <Field
-                label="Email"
-                htmlFor="prof-email"
-                hint="Your login email can’t be changed here."
-              >
-                <TextInput
-                  id="prof-email"
-                  type="email"
-                  value={p.user?.email ?? ""}
-                  readOnly
-                  disabled
-                />
-              </Field>
-              <Field label="Mobile number" htmlFor="prof-phone" hint="Used for screening follow-ups.">
-                <TextInput
-                  id="prof-phone"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="+91 98765 43210"
-                  minLength={8}
-                  maxLength={20}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </Field>
-              <Field label="Current city" htmlFor="prof-city">
-                <TextInput
-                  id="prof-city"
-                  placeholder="e.g., Bharuch / Ankleshwar"
-                  value={currentCity}
-                  onChange={(e) => setCurrentCity(e.target.value)}
-                />
-              </Field>
-              <Field label="Current designation" htmlFor="prof-designation">
-                <TextInput
-                  id="prof-designation"
-                  placeholder="e.g., Senior Process Engineer"
-                  value={designation}
-                  onChange={(e) => setDesignation(e.target.value)}
-                />
-              </Field>
-              <Field label="Current / most recent company" htmlFor="prof-company">
-                <TextInput
-                  id="prof-company"
-                  placeholder="e.g., Gujarat Specialty Chemicals Ltd"
-                  value={currentCompany}
-                  onChange={(e) => setCurrentCompany(e.target.value)}
-                />
-              </Field>
-              <Field label="Employment status" htmlFor="prof-emp-status">
-                <Select
-                  id="prof-emp-status"
-                  value={currentEmploymentStatus}
-                  onChange={(e) =>
-                    setCurrentEmploymentStatus(e.target.value as CurrentEmploymentStatus | "")
-                  }
-                >
-                  <option value="">Select status</option>
-                  {EMPLOYMENT_STATUS_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Total exp (yrs)" htmlFor="prof-total-exp">
-                  <TextInput
-                    id="prof-total-exp"
-                    type="number"
-                    min={0}
-                    max={60}
-                    step="0.5"
-                    value={totalExperienceYears}
-                    onChange={(e) => setTotalExperienceYears(e.target.value)}
-                  />
-                </Field>
-                <Field label="Plant / industrial exp" htmlFor="prof-ind-exp">
-                  <TextInput
-                    id="prof-ind-exp"
-                    type="number"
-                    min={0}
-                    max={60}
-                    step="0.5"
-                    value={industrialExperienceYears}
-                    onChange={(e) => setIndustrialExperienceYears(e.target.value)}
-                  />
-                </Field>
-              </div>
-              <Field label="Current salary (INR / yr)" htmlFor="prof-sal-current">
-                <TextInput
-                  id="prof-sal-current"
-                  type="number"
-                  min={0}
-                  step={50000}
-                  placeholder="e.g., 500000"
-                  value={currentSalary}
-                  onChange={(e) => setCurrentSalary(e.target.value)}
-                />
-              </Field>
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="skills">
-          <div className="space-y-6 rounded-xl border border-border bg-surface p-6 shadow-card">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="Primary department" htmlFor="prof-dept">
-                <Select
-                  id="prof-dept"
-                  value={departmentId}
-                  onChange={(e) => setDepartmentId(e.target.value)}
-                >
-                  <option value="">Select department</option>
-                  {(tax?.departments ?? []).map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Highest qualification" htmlFor="prof-qual">
-                <Select
-                  id="prof-qual"
-                  value={qualificationId}
-                  onChange={(e) => setQualificationId(e.target.value)}
-                >
-                  <option value="">Select qualification</option>
-                  {(tax?.qualifications ?? []).map((q) => (
-                    <option key={q.id} value={q.id}>
-                      {q.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field
-                label="Specialization"
-                htmlFor="prof-spec"
-                hint="e.g., Chemical Engineering, Industrial Safety, Analytical Chemistry"
-                className="sm:col-span-2"
-              >
-                <TextInput
-                  id="prof-spec"
-                  value={specialization}
-                  onChange={(e) => setSpecialization(e.target.value)}
-                />
-              </Field>
-            </div>
-
-            <div className="border-t border-border pt-5">
-              <p className="text-xs font-semibold text-text-secondary">
-                Industrial skills ({skillIds.length} selected)
-              </p>
-              <p className="mt-0.5 text-xs text-muted-fg">
-                Select skills relevant to your plant operations, safety, or QA/QC background.
-              </p>
-              <div className="mt-3">
-                <MultiSelectChips
-                  items={tax?.skills ?? []}
-                  selectedIds={skillIds}
-                  onChange={setSkillIds}
-                  ariaLabel="Industrial skills"
-                />
-              </div>
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="preferences">
-          <div className="space-y-6 rounded-xl border border-border bg-surface p-6 shadow-card">
-            <div>
-              <p className="text-xs font-semibold text-text-secondary">
-                Preferred Gujarat industrial belts ({preferredLocationIds.length} selected)
-              </p>
-              <div className="mt-3">
-                <MultiSelectChips
-                  items={tax?.locations ?? []}
-                  selectedIds={preferredLocationIds}
-                  onChange={setPreferredLocationIds}
-                  ariaLabel="Preferred industrial belts"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
-              <Field label="Job search status" htmlFor="prof-search-status">
-                <Select
-                  id="prof-search-status"
-                  value={jobSearchStatus}
-                  onChange={(e) => setJobSearchStatus(e.target.value as JobSearchStatus | "")}
-                >
-                  <option value="">Select availability</option>
-                  {JOB_SEARCH_STATUS_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-
-              <Field label="Notice period (days)" htmlFor="prof-notice">
-                <TextInput
-                  id="prof-notice"
-                  type="number"
-                  min={0}
-                  max={365}
-                  step={1}
-                  placeholder="e.g., 30"
-                  value={noticePeriodDays}
-                  onChange={(e) => setNoticePeriodDays(e.target.value)}
-                />
-              </Field>
-
-              <Field label="Expected salary min (INR / yr)" htmlFor="prof-sal-min">
-                <TextInput
-                  id="prof-sal-min"
-                  type="number"
-                  min={0}
-                  step={50000}
-                  placeholder="e.g., 600000"
-                  value={expectedSalaryMin}
-                  onChange={(e) => setExpectedSalaryMin(e.target.value)}
-                />
-              </Field>
-
-              <Field label="Expected salary max (INR / yr)" htmlFor="prof-sal-max">
-                <TextInput
-                  id="prof-sal-max"
-                  type="number"
-                  min={0}
-                  step={50000}
-                  placeholder="e.g., 900000"
-                  value={expectedSalaryMax}
-                  onChange={(e) => setExpectedSalaryMax(e.target.value)}
-                />
-              </Field>
-            </div>
-          </div>
-        </TabsContent>
-      </Tabs>
-
-      <div className="flex justify-end border-t border-border pt-4">
-        <Button type="submit" loading={saveMutation.isPending} size="lg">
-          Save profile &amp; preferences
-        </Button>
-      </div>
-
-      <ConsentWithdrawCard />
-      <AccountDeletionCard />
-    </form>
+    </div>
   );
 }
 
-function ProfilePhotoCard({
+const OPTIONS_MISSING = "These choices did not load. Refresh the page to try again.";
+
+function ProfilePhoto({
   initials,
   hasPhoto,
   currentUrl,
@@ -509,23 +491,19 @@ function ProfilePhotoCard({
 }) {
   const queryClient = useQueryClient();
   return (
-    <div className="rounded-xl border border-border bg-surface p-6 shadow-card">
-      <ImageUpload
-        title="Profile photo"
-        hint={
-          hasPhoto
-            ? "A photo is on file. JPG, PNG, or WebP up to 2 MB — choose a new file to replace it."
-            : "JPG, PNG, or WebP up to 2 MB."
-        }
-        currentUrl={currentUrl}
-        fallback={<span aria-hidden="true">{initials}</span>}
-        upload={uploadProfilePhoto}
-        onUploaded={() =>
-          queryClient.invalidateQueries({ queryKey: ["candidate", "profile"] })
-        }
-        successMessage="Profile photo updated."
-      />
-    </div>
+    <ImageUpload
+      title="Profile photo"
+      hint={
+        hasPhoto
+          ? "JPG, PNG or WebP, up to 2 MB. A new photo replaces the old one."
+          : "JPG, PNG or WebP, up to 2 MB."
+      }
+      currentUrl={currentUrl}
+      fallback={<span aria-hidden="true">{initials}</span>}
+      upload={uploadProfilePhoto}
+      onUploaded={() => queryClient.invalidateQueries({ queryKey: ["candidate", "profile"] })}
+      successMessage="Profile photo updated."
+    />
   );
 }
 
@@ -537,32 +515,22 @@ function ConsentWithdrawCard() {
     onSuccess: ({ withdrawn }) => {
       setOpen(false);
       toast.success(
-        withdrawn > 0
-          ? "Consent withdrawn. Your profile will no longer be shared."
-          : "No active consent to withdraw.",
+        withdrawn > 0 ? "Your consent has been withdrawn." : "There was no consent to withdraw.",
       );
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : "Unable to withdraw consent.",
-      );
+      toast.error(err instanceof ApiError ? err.message : "Unable to withdraw consent.");
     },
   });
 
   return (
-    <section
-      aria-labelledby="consent-withdraw-heading"
-      className="rounded-xl border border-border bg-surface p-6 shadow-card"
-    >
-      <h2
-        id="consent-withdraw-heading"
-        className="font-display text-base font-semibold text-text"
-      >
-        Withdraw data-sharing consent
+    <section aria-labelledby="consent-withdraw-heading" className="panel p-5 sm:p-7">
+      <h2 id="consent-withdraw-heading" className="text-xl font-bold">
+        Withdraw your consent
       </h2>
-      <p className="mt-1 max-w-xl text-sm text-text-secondary">
-        Withdraw the consent you gave to share your profile and resume with hiring
-        organizations. You can grant it again when you apply to a job.
+      <p className="mt-1 text-text-secondary">
+        Take back the permission you gave when you applied. We ask you again each time you apply for
+        a job.
       </p>
       <Button
         type="button"
@@ -578,7 +546,7 @@ function ConsentWithdrawCard() {
         open={open}
         onOpenChange={setOpen}
         title="Withdraw consent?"
-        description="All your active data-sharing consents will be withdrawn. This is recorded in the audit log."
+        description="This takes back the permission on every application you have sent. We keep a record of it."
         confirmLabel="Withdraw consent"
         destructive
         loading={withdrawMutation.isPending}
@@ -602,26 +570,18 @@ function AccountDeletionCard() {
       toast.success("Account deletion requested. Our team will review it.");
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : "Unable to submit deletion request.",
-      );
+      toast.error(err instanceof ApiError ? err.message : "Unable to submit deletion request.");
     },
   });
 
   return (
-    <section
-      aria-labelledby="account-deletion-heading"
-      className="rounded-xl border border-danger/30 bg-danger-soft/40 p-6"
-    >
-      <h2
-        id="account-deletion-heading"
-        className="font-display text-base font-semibold text-text"
-      >
+    <section aria-labelledby="account-deletion-heading" className="panel p-5 sm:p-7">
+      <h2 id="account-deletion-heading" className="text-xl font-bold">
         Delete account
       </h2>
-      <p className="mt-1 max-w-xl text-sm text-text-secondary">
-        Ask us to permanently delete your account and personal data. Your request is
-        reviewed by our team before anything is removed.
+      <p className="mt-1 text-text-secondary">
+        Ask us to delete your account and personal data. Our team reviews the request before
+        anything is removed.
       </p>
       <Button
         type="button"
@@ -638,7 +598,7 @@ function AccountDeletionCard() {
         open={open}
         onOpenChange={setOpen}
         title="Request account deletion?"
-        description="This submits a deletion request for admin review. You can keep using IndustryHires until it is processed."
+        description="Our team will review your request. You can keep using your account until then."
         confirmLabel="Submit request"
         destructive
         loading={deleteMutation.isPending}

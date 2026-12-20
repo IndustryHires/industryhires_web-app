@@ -1,6 +1,6 @@
-# IndustryHires User Manual
+# Vacenco User Manual
 
-IndustryHires is a screened industrial hiring platform for Gujarat's chemical and manufacturing belts (Ankleshwar, Panoli, Jhagadia, Dahej). Every organization is verified, every job is moderated, and no candidate profile reaches an employer without operations screening and explicit release.
+Vacenco is a screened industrial hiring platform for chemical and manufacturing plants around the world. Every organization is verified, every job is moderated, and no candidate profile reaches an employer without operations screening and explicit release.
 
 ## Roles at a glance
 
@@ -28,7 +28,7 @@ Public pages: Home `/`, Search Jobs `/jobs`, Candidates `/candidates`, Companies
 4. **Apply** from a job page: choose a resume and confirm the sharing consent. Your resume is shared with the employer only if you are shortlisted and released.
 5. **Track** progress on `/candidate/applications`: screening, shortlisted/released, interview details, and final outcome.
 
-Read the [Candidate Guidelines](/guidelines/candidates) for conduct rules. IndustryHires never charges candidates.
+Read the [Candidate Guidelines](/guidelines/candidates) for conduct rules. Vacenco never charges candidates.
 
 ## Companies
 
@@ -58,7 +58,7 @@ Read the [Agency Guidelines](/guidelines/agencies).
 
 ## Installing the app (PWA)
 
-IndustryHires is installable. In Chrome or Edge, use **Install app** in the address bar; on Android choose **Add to Home screen**; on iOS Safari choose **Share → Add to Home Screen**. The app opens in its own window and shows the cached homepage if you are offline. Job data and signed-in pages always need a connection.
+Vacenco is installable. In Chrome or Edge, use **Install app** in the address bar; on Android choose **Add to Home screen**; on iOS Safari choose **Share → Add to Home Screen**. The app opens in its own window and shows the cached homepage if you are offline. Job data and signed-in pages always need a connection.
 
 ## Getting help
 

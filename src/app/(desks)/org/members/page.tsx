@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { Field, Select, TextInput } from "@/components/ui/field";
+import { Notice, PageHeader, Panel } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorPanel, TableSkeleton } from "@/components/ui/state-panel";
 import {
@@ -18,7 +18,15 @@ import {
   updateOrgMember,
   type OrgMemberDto,
 } from "@/lib/api/organizations";
-import { ApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
+import { formatShortDate } from "@/lib/jobs-format";
+import { memberRoleLabel } from "@/lib/labels";
+
+const ROLE_HELP = [
+  ["Recruiter", "Posts jobs, opens candidates, plans interviews and records results."],
+  ["Admin", "Does the same, and can change the profile, the team and verification."],
+  ["Owner", "Does everything, and is the only one who can change admins."],
+];
 
 export default function OrgMembersPage() {
   const queryClient = useQueryClient();
@@ -36,15 +44,14 @@ export default function OrgMembersPage() {
   });
 
   const addMutation = useMutation({
-    mutationFn: () =>
-      addOrgMember({ email: inviteEmail.trim(), role: inviteRole }),
+    mutationFn: () => addOrgMember({ email: inviteEmail.trim(), role: inviteRole }),
     onSuccess: () => {
       setInviteEmail("");
       queryClient.invalidateQueries({ queryKey: ["org", "members"] });
-      toast.success("Team member added / invited.");
+      toast.success("Added to your team.");
     },
     onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : "Could not add member.");
+      toast.error(errorText(err, "Could not add member."));
     },
   });
 
@@ -61,9 +68,7 @@ export default function OrgMembersPage() {
       toast.success("Member updated.");
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not update member.",
-      );
+      toast.error(errorText(err, "Could not update member."));
     },
   });
 
@@ -75,86 +80,134 @@ export default function OrgMembersPage() {
       toast.success("Member removed.");
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not remove member.",
-      );
+      toast.error(errorText(err, "Could not remove member."));
     },
   });
 
-  const myRole = orgQuery.data?.membership.role ?? "RECRUITER";
+  const me = orgQuery.data?.membership;
+  const myRole = me?.role ?? "RECRUITER";
   const canManage = myRole === "OWNER" || myRole === "ADMIN";
   const members = membersQuery.data ?? [];
 
-  function canMutateTarget(m: OrgMemberDto) {
-    if (!canManage) return false;
-    if (m.role === "OWNER") return false;
-    if (myRole === "ADMIN" && m.role === "ADMIN") return false;
-    return true;
+  /** The same rules as the API: nobody edits the owner, and only the owner edits admins. */
+  function canEdit(m: OrgMemberDto) {
+    if (!canManage || m.role === "OWNER" || m.id === me?.id) return false;
+    return myRole === "OWNER" || m.role !== "ADMIN";
+  }
+
+  function roleCell(m: OrgMemberDto) {
+    if (!canEdit(m)) return <>{memberRoleLabel(m.role)}</>;
+    return (
+      <Select
+        aria-label={`Role of ${m.user.email}`}
+        className="w-40"
+        value={m.role}
+        disabled={updateMutation.isPending}
+        onChange={(e) =>
+          updateMutation.mutate({
+            id: m.id,
+            body: { role: e.target.value as "ADMIN" | "RECRUITER" },
+          })
+        }
+      >
+        <option value="RECRUITER">Recruiter</option>
+        <option value="ADMIN">Admin</option>
+      </Select>
+    );
+  }
+
+  function memberActions(m: OrgMemberDto) {
+    if (!canEdit(m)) return null;
+    return (
+      <div className="flex gap-2 lg:justify-end">
+        {m.status !== "INVITED" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={updateMutation.isPending}
+            onClick={() =>
+              updateMutation.mutate({
+                id: m.id,
+                body: { status: m.status === "DISABLED" ? "ACTIVE" : "DISABLED" },
+              })
+            }
+          >
+            {m.status === "DISABLED" ? "Turn on" : "Turn off"}
+            <span className="sr-only"> access for {m.user.email}</span>
+          </Button>
+        )}
+        <Button type="button" size="sm" variant="ghost" onClick={() => setRemoveTarget(m)}>
+          Remove<span className="sr-only"> {m.user.email}</span>
+        </Button>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-          Team Members
-        </h1>
-        <p className="mt-1 text-sm text-muted-fg">
-          Manage recruiters and admins who can author roles and review released candidates.
-        </p>
-      </div>
+    <div className="space-y-3">
+      <PageHeader title="Your team" description="People who can use this hiring account." />
 
       {canManage ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!inviteEmail.trim()) return;
-            addMutation.mutate();
-          }}
-          className="grid gap-3 rounded-xl border border-border bg-surface p-5 shadow-card sm:grid-cols-[1fr_180px_auto] sm:items-end"
+        <Panel
+          title="Add someone"
+          description="We email them a link to set a password. It works for 7 days."
         >
-          <Field label="Colleague email" htmlFor="invite-email" required>
-            <TextInput
-              id="invite-email"
-              type="email"
-              required
-              placeholder="hr.colleague@company.com"
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-            />
-          </Field>
-          <Field label="Workspace role" htmlFor="invite-role">
-            <Select
-              id="invite-role"
-              value={inviteRole}
-              onChange={(e) =>
-                setInviteRole(e.target.value as "ADMIN" | "RECRUITER")
-              }
-            >
-              <option value="RECRUITER">Recruiter</option>
-              <option value="ADMIN">Admin</option>
-            </Select>
-          </Field>
-          <Button type="submit" loading={addMutation.isPending} size="md">
-            <Plus size={15} weight="bold" aria-hidden="true" />
-            Invite member
-          </Button>
-        </form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (inviteEmail.trim()) addMutation.mutate();
+            }}
+            className="grid gap-4 md:grid-cols-[1fr_200px_auto] md:items-end"
+          >
+            <Field label="Colleague email" htmlFor="invite-email" required>
+              <TextInput
+                id="invite-email"
+                type="email"
+                required
+                placeholder="name@company.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+              />
+            </Field>
+            <Field label="Role" htmlFor="invite-role">
+              <Select
+                id="invite-role"
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as "ADMIN" | "RECRUITER")}
+              >
+                <option value="RECRUITER">Recruiter</option>
+                <option value="ADMIN">Admin</option>
+              </Select>
+            </Field>
+            <Button type="submit" size="lg" loading={addMutation.isPending}>
+              Invite member
+            </Button>
+          </form>
+          <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-3">
+            {ROLE_HELP.map(([role, text]) => (
+              <div key={role}>
+                <dt className="font-bold">{role}</dt>
+                <dd className="text-text-secondary">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
       ) : (
-        <div className="rounded-xl border border-border bg-subtle/70 p-4 text-xs text-text-secondary">
-          Only organization Owners and Admins can invite or modify team members.
-        </div>
+        <Notice>Only an owner or admin can add or change team members.</Notice>
       )}
 
       {membersQuery.isLoading ? (
         <TableSkeleton rows={3} cols={4} />
       ) : membersQuery.isError ? (
         <ErrorPanel
-          message="Could not load team members."
+          title="Could not load your team"
+          message="Check your connection and try again."
           onRetry={() => membersQuery.refetch()}
         />
       ) : (
         <DataTable
-          caption="Organization team members"
+          caption="Team members"
           rows={members}
           rowKey={(m) => m.id}
           columns={[
@@ -162,95 +215,50 @@ export default function OrgMembersPage() {
               key: "email",
               header: "Member",
               render: (m) => (
-                <span className="font-medium text-text">{m.user.email}</span>
+                <>
+                  <span className="text-base font-bold break-all">{m.user.email}</span>
+                  {m.id === me?.id && <span className="ml-2 text-muted-fg">(you)</span>}
+                </>
+              ),
+            },
+            { key: "role", header: "Role", render: roleCell },
+            {
+              key: "status",
+              header: "Access",
+              render: (m) => (
+                <StatusBadge
+                  status={m.status}
+                  label={m.status === "DISABLED" ? "Off" : undefined}
+                />
               ),
             },
             {
-              key: "role",
-              header: "Role",
-              render: (m) => <StatusBadge status={m.role} />,
-            },
-            {
-              key: "status",
-              header: "Status",
-              render: (m) => <StatusBadge status={m.status} />,
+              key: "added",
+              header: "Added",
+              className: "whitespace-nowrap",
+              render: (m) => <span data-visual-mask>{formatShortDate(m.createdAt)}</span>,
             },
             {
               key: "actions",
-              header: "Manage",
+              header: "Actions",
               align: "right",
-              render: (m) =>
-                canMutateTarget(m) ? (
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={updateMutation.isPending}
-                      onClick={() =>
-                        updateMutation.mutate({
-                          id: m.id,
-                          body: {
-                            status: m.status === "DISABLED" ? "ACTIVE" : "DISABLED",
-                          },
-                        })
-                      }
-                    >
-                      {m.status === "DISABLED" ? "Enable" : "Disable"}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="danger"
-                      onClick={() => setRemoveTarget(m)}
-                    >
-                      <Trash size={14} aria-hidden="true" />
-                      Remove
-                    </Button>
-                  </div>
-                ) : (
-                  <span className="text-xs text-muted-fg">—</span>
-                ),
+              render: memberActions,
             },
           ]}
           mobileCard={(m) => (
             <div className="space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <p className="truncate text-sm font-semibold text-text">
-                  {m.user.email}
-                </p>
-                <StatusBadge status={m.status} />
+              <p className="font-bold break-all">
+                {m.user.email}
+                {m.id === me?.id && <span className="font-normal text-muted-fg"> (you)</span>}
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                {roleCell(m)}
+                <StatusBadge
+                  status={m.status}
+                  label={m.status === "DISABLED" ? "Off" : undefined}
+                />
               </div>
-              <div className="flex items-center justify-between border-t border-border pt-2.5">
-                <StatusBadge status={m.role} />
-                {canMutateTarget(m) && (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() =>
-                        updateMutation.mutate({
-                          id: m.id,
-                          body: {
-                            status: m.status === "DISABLED" ? "ACTIVE" : "DISABLED",
-                          },
-                        })
-                      }
-                    >
-                      {m.status === "DISABLED" ? "Enable" : "Disable"}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="danger"
-                      onClick={() => setRemoveTarget(m)}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                )}
-              </div>
+              {memberActions(m)}
             </div>
           )}
         />
@@ -259,8 +267,8 @@ export default function OrgMembersPage() {
       <ConfirmDialog
         open={Boolean(removeTarget)}
         onOpenChange={(open) => !open && setRemoveTarget(null)}
-        title="Remove team member?"
-        description={`Revoke ${removeTarget?.user.email ?? ""}’s access to this organization workspace?`}
+        title="Remove this person?"
+        description={`${removeTarget?.user.email ?? ""} will no longer be able to open this account.`}
         confirmLabel="Remove member"
         destructive
         loading={removeMutation.isPending}

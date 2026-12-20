@@ -1,22 +1,33 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { nextInterview } from "@/components/applications/parts";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Field, Select } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page";
 import { PaginationBar } from "@/components/ui/pagination";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, statusLabel } from "@/components/ui/status-badge";
 import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-panel";
-import { listOrgApplications } from "@/lib/api/applications";
+import { listOrgApplications, type ApplicationDto } from "@/lib/api/applications";
 import { listOrgJobs } from "@/lib/api/jobs";
+import { formatDateTime, formatShortDate } from "@/lib/jobs-format";
+import { interviewModeLabel, noticeLabel, yearsLabel } from "@/lib/labels";
 
 const PAGE_LIMIT = 20;
+const STAGES = ["SHORTLISTED", "INTERVIEW", "SELECTED", "ON_HOLD", "REJECTED", "CLOSED"];
+
+function experience(app: ApplicationDto) {
+  return yearsLabel(app.candidate?.totalExperienceYears) ?? "Not given";
+}
 
 export default function OrgApplicationsPage() {
-  const [jobId, setJobId] = useState("");
-  const [status, setStatus] = useState("");
+  const params = useSearchParams();
+  const [jobId, setJobId] = useState(params.get("jobId") ?? "");
+  const [status, setStatus] = useState(params.get("status") ?? "");
   const [page, setPage] = useState(1);
 
   const jobsQuery = useQuery({
@@ -24,35 +35,32 @@ export default function OrgApplicationsPage() {
     queryFn: ({ signal }) => listOrgJobs(signal),
   });
 
-  const qs = new URLSearchParams({
-    page: String(page),
-    limit: String(PAGE_LIMIT),
-  });
+  const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
   if (jobId) qs.set("jobId", jobId);
   if (status) qs.set("status", status);
 
-  const appsQuery = useQuery({
-    queryKey: ["org", "applications", jobId, status, page],
+  const query = useQuery({
+    queryKey: ["org", "applications", "list", jobId, status, page],
     queryFn: ({ signal }) => listOrgApplications(qs.toString(), signal),
+    placeholderData: keepPreviousData,
   });
 
-  const rows = appsQuery.data?.data ?? [];
-  const total = appsQuery.data?.meta?.total ?? rows.length;
+  const rows = query.data?.data ?? [];
+  const total = query.data?.meta?.total ?? rows.length;
+  const filtered = Boolean(jobId || status);
+
+  function interviewText(app: ApplicationDto) {
+    const next = nextInterview(app.interviews, query.dataUpdatedAt);
+    if (next) return `${formatDateTime(next.scheduledAt)}, ${interviewModeLabel(next.mode)}`;
+    return app.interviews?.length ? "No more planned" : "None yet";
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-          Released Candidates
-        </h1>
-        <p className="mt-1 text-sm text-muted-fg">
-          Every candidate listed here has been screened by IndustryHires and explicitly released to your organization.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Candidates" description="Everyone here has passed our screening." />
 
-      {/* Filter Toolbar */}
-      <div className="grid gap-4 rounded-xl border border-border bg-surface p-4 shadow-card sm:grid-cols-2 lg:max-w-2xl">
-        <Field label="Filter by job" htmlFor="org-apps-job">
+      <div className="grid gap-4 sm:max-w-2xl sm:grid-cols-2">
+        <Field label="Job" htmlFor="org-apps-job">
           <Select
             id="org-apps-job"
             value={jobId}
@@ -61,7 +69,7 @@ export default function OrgApplicationsPage() {
               setPage(1);
             }}
           >
-            <option value="">All roles</option>
+            <option value="">All jobs</option>
             {(jobsQuery.data?.data ?? []).map((j) => (
               <option key={j.id} value={j.id}>
                 {j.title}
@@ -69,7 +77,7 @@ export default function OrgApplicationsPage() {
             ))}
           </Select>
         </Field>
-        <Field label="Filter by stage" htmlFor="org-apps-status">
+        <Field label="Stage" htmlFor="org-apps-status">
           <Select
             id="org-apps-status"
             value={status}
@@ -79,30 +87,36 @@ export default function OrgApplicationsPage() {
             }}
           >
             <option value="">All stages</option>
-            <option value="SHORTLISTED">Shortlisted</option>
-            <option value="INTERVIEW">Interview</option>
-            <option value="SELECTED">Selected</option>
-            <option value="REJECTED">Rejected</option>
+            {STAGES.map((s) => (
+              <option key={s} value={s}>
+                {statusLabel(s)}
+              </option>
+            ))}
           </Select>
         </Field>
       </div>
 
-      {appsQuery.isLoading ? (
+      {query.isLoading ? (
         <TableSkeleton rows={5} cols={5} />
-      ) : appsQuery.isError ? (
+      ) : query.isError ? (
         <ErrorPanel
-          message="Could not load released candidates."
-          onRetry={() => appsQuery.refetch()}
+          title="Could not load candidates"
+          message="Check your connection and try again."
+          onRetry={() => query.refetch()}
         />
       ) : rows.length === 0 ? (
         <EmptyPanel
-          title="No released candidates match your filters"
-          body="Candidates only appear here after passing IndustryHires screening and explicit release."
+          title={filtered ? "No candidates match" : "No candidates yet"}
+          body={
+            filtered
+              ? "Try another job or stage."
+              : "When someone applies and passes our screening, they appear here."
+          }
         />
       ) : (
         <>
           <DataTable
-            caption="Released candidate applications"
+            caption="Candidates shared with you"
             rows={rows}
             rowKey={(a) => a.id}
             columns={[
@@ -110,98 +124,83 @@ export default function OrgApplicationsPage() {
                 key: "candidate",
                 header: "Candidate",
                 render: (a) => (
-                  <div>
+                  <>
                     <Link
                       href={`/org/applications/${a.id}`}
-                      className="font-semibold text-text hover:text-accent"
+                      className="text-base font-bold underline-offset-4 hover:underline"
                     >
                       {a.candidate?.fullName ?? "Candidate"}
                     </Link>
                     {a.candidate?.designation && (
-                      <p className="text-xs text-muted-fg">
-                        {a.candidate.designation}
-                      </p>
+                      <p className="text-muted-fg">{a.candidate.designation}</p>
                     )}
-                  </div>
+                  </>
                 ),
               },
-              {
-                key: "role",
-                header: "Role",
-                render: (a) => (
-                  <span className="text-xs text-text-secondary">
-                    {a.job?.title ?? "—"}
-                  </span>
-                ),
-              },
+              { key: "role", header: "Job", render: (a) => a.job?.title ?? "Not given" },
               {
                 key: "exp",
-                header: "Exp / Notice",
-                render: (a) => (
-                  <span className="text-xs text-text-secondary tabular-nums">
-                    {a.candidate?.totalExperienceYears != null
-                      ? `${a.candidate.totalExperienceYears} yrs`
-                      : "—"}
-                    {a.candidate?.noticePeriodDays != null
-                      ? ` · ${a.candidate.noticePeriodDays}d notice`
-                      : ""}
-                  </span>
-                ),
+                header: "Experience",
+                className: "whitespace-nowrap",
+                render: (a) => experience(a),
+              },
+              {
+                key: "notice",
+                header: "Can join",
+                className: "whitespace-nowrap",
+                render: (a) => noticeLabel(a.candidate?.noticePeriodDays) ?? "Not given",
+              },
+              {
+                key: "interview",
+                header: "Interview",
+                render: (a) => <span data-visual-mask>{interviewText(a)}</span>,
               },
               {
                 key: "status",
-                header: "Stage / Outcome",
-                render: (a) => (
-                  <StatusBadge status={a.outcome?.status ?? a.status} />
-                ),
+                header: "Stage",
+                render: (a) => <StatusBadge status={a.outcome?.status ?? a.status} />,
               },
               {
                 key: "action",
-                header: "Workspace",
+                header: "Actions",
                 align: "right",
                 render: (a) => (
                   <Button asChild size="sm" variant="secondary">
-                    <Link href={`/org/applications/${a.id}`}>Review candidate</Link>
+                    <Link href={`/org/applications/${a.id}`}>
+                      Open<span className="sr-only"> {a.candidate?.fullName}</span>
+                    </Link>
                   </Button>
                 ),
               },
             ]}
             mobileCard={(a) => (
               <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <Link
-                      href={`/org/applications/${a.id}`}
-                      className="font-semibold text-text hover:text-accent"
-                    >
-                      {a.candidate?.fullName ?? "Candidate"}
-                    </Link>
-                    <p className="text-xs text-muted-fg">
-                      {a.job?.title ?? "Role"}
-                    </p>
-                  </div>
-                  <StatusBadge status={a.outcome?.status ?? a.status} />
+                <div>
+                  <Link
+                    href={`/org/applications/${a.id}`}
+                    className="text-lg font-bold underline-offset-4 hover:underline"
+                  >
+                    {a.candidate?.fullName ?? "Candidate"}
+                  </Link>
+                  <p className="text-sm text-text-secondary">
+                    {[a.candidate?.designation, yearsLabel(a.candidate?.totalExperienceYears)]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                  <p className="text-sm text-muted-fg">
+                    For {a.job?.title}, applied {formatShortDate(a.createdAt)}
+                  </p>
                 </div>
-                <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs">
-                  <span className="text-muted-fg tabular-nums">
-                    {a.candidate?.totalExperienceYears != null
-                      ? `${a.candidate.totalExperienceYears} yrs exp`
-                      : "Experience N/A"}
-                  </span>
-                  <Button asChild size="sm" variant="secondary">
-                    <Link href={`/org/applications/${a.id}`}>Review</Link>
-                  </Button>
-                </div>
+                <StatusBadge status={a.outcome?.status ?? a.status} />
+                {Boolean(a.interviews?.length) && (
+                  <p data-visual-mask className="text-sm">
+                    Interview: {interviewText(a)}
+                  </p>
+                )}
               </div>
             )}
           />
-
-          <PaginationBar
-            page={page}
-            limit={PAGE_LIMIT}
-            total={total}
-            onPageChange={setPage}
-          />
+          <PaginationBar page={page} limit={PAGE_LIMIT} total={total} onPageChange={setPage} />
         </>
       )}
     </div>

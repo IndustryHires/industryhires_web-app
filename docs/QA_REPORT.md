@@ -1,7 +1,7 @@
-# IndustryHires — Phase 7 QA & Verification Report
+# Vacenco — Phase 7 QA & Verification Report
 
 **Date:** December 3, 2026  
-**Scope:** End-to-end verification of the IndustryHires Master UI/UX Transformation across `industryhires-web-app` (Next.js `16.4.6`, React 19, Tailwind CSS v4) and `IndustryHires` (Express 5, Prisma, PostgreSQL).
+**Scope:** End-to-end verification of the Vacenco Master UI/UX Transformation across `industryhires-web-app` (Next.js `16.4.6`, React 19, Tailwind CSS v4) and `IndustryHires` (Express 5, Prisma, PostgreSQL).
 
 ---
 
@@ -9,9 +9,9 @@
 
 | Verification Gate | Status | Result |
 | --- | --- | --- |
-| Backend Typecheck / Build (`IndustryHires`) | **PASS** | `npm run lint` + `npm run build` clean (0 errors) |
+| Backend Typecheck / Build (`Vacenco`) | **PASS** | `npm run lint` + `npm run build` clean (0 errors) |
 | Backend Integration Tests (`Vitest`) | **PASS** | `5/5` test files, `18/18` tests passing against isolated `industryhires_test` DB |
-| Frontend Typecheck & ESLint (`industryhires-web-app`) | **PASS** | `npm run typecheck` + `npm run lint` (0 errors, 0 warnings) |
+| Frontend Typecheck & ESLint (`vacenco-web-app`) | **PASS** | `npm run typecheck` + `npm run lint` (0 errors, 0 warnings) |
 | Frontend Production Build (`next build`) | **PASS** | `38/38` routes compiled & prerendered cleanly (`cacheComponents` + `reactCompiler`) |
 | Playwright E2E Functional Suite (`--project=e2e`) | **PASS** | `15/15` end-to-end specs passing (including full cross-role release gate) |
 | Playwright Responsive Suite (`--project=responsive`) | **PASS** | `4/4` tests passing across `375px`, `768px`, `1440px` (public + all portals) |
@@ -114,10 +114,10 @@ All 5 routes comfortably exceed every threshold in `lighthouserc.json` (`LCP <= 
 
 ## 9. Production Launch Prerequisites (Operational Checklist)
 
-Before switching from staging to live production traffic, complete these infrastructure items in `IndustryHires`:
+Before switching from staging to live production traffic, complete these infrastructure items in `Vacenco`:
 
 1. **Malware Scanning:** Replace `StubMalwareScanner` with a production ClamAV / cloud AV integration in the resume & verification document upload pipeline.
 2. **Transactional Email:** Provision a verified sending domain and `RESEND_API_KEY` for email verification, password reset, and interview/release notifications.
 3. **Background Worker Deployment:** Run the email/notification worker process (`src/workers/email.worker.ts`) alongside the API service with Redis configured.
-4. **Cloudflare R2 CORS & Bucket Policies:** Configure bucket CORS to allow `PUT` from the production web origin (`https://industryhires.in` or equivalent) and keep objects private (access strictly via short-lived presigned URLs).
+4. **Cloudflare R2 CORS & Bucket Policies:** Configure bucket CORS to allow `PUT` from the production web origin (`https://vacenco.in` or equivalent) and keep objects private (access strictly via short-lived presigned URLs).
 5. **CI Visual Baselines:** Generate Linux PNG baselines inside the pinned Playwright Docker container for `.github/workflows/qa-pipeline.yml`.

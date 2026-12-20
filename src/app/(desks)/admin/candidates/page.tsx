@@ -1,131 +1,94 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { MagnifyingGlass, WarningCircle } from "@phosphor-icons/react";
+import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Field, Select, TextInput } from "@/components/ui/field";
+import { PageHeader, Panel } from "@/components/ui/page";
 import { PaginationBar } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-panel";
 import { listAdminCandidates, type AdminCandidateDto } from "@/lib/api/admin";
 import { getTaxonomies } from "@/lib/api/taxonomy";
 import { formatShortDate } from "@/lib/jobs-format";
+import { noticeLabel, yearsLabel } from "@/lib/labels";
+import { useDebounced } from "@/lib/use-debounced";
 
 const PAGE_LIMIT = 20;
+const NO_FILTERS = {
+  q: "",
+  departmentId: "",
+  locationId: "",
+  experienceMin: "",
+  experienceMax: "",
+};
 
-function DuplicatePhoneHint({ c }: { c: AdminCandidateDto }) {
-  const n = c.duplicateHints?.samePhoneCandidateIds.length ?? 0;
-  if (!c.duplicateHints?.hasDuplicatePhone) return null;
+function Badges({ c }: { c: AdminCandidateDto }) {
   return (
-    <span
-      title="Another candidate profile shares this phone number"
-      className="inline-flex items-center gap-1 rounded-full border border-warn/30 bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn"
-    >
-      <WarningCircle size={12} weight="fill" aria-hidden="true" />
-      Duplicate phone{n > 1 ? ` (${n})` : ""}
-    </span>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <StatusBadge status={c.user?.status ?? "ACTIVE"} />
+      {c.profileVerifiedAt && <StatusBadge status="VERIFIED" label="Profile checked" />}
+      {c.duplicateHints?.hasDuplicatePhone && (
+        <StatusBadge status="PENDING" label="Phone used twice" />
+      )}
+    </div>
   );
 }
 
 export default function AdminCandidatesPage() {
-  const [qInput, setQInput] = useState("");
-  const [debouncedQ, setDebouncedQ] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
-  const [locationId, setLocationId] = useState("");
-  const [expMin, setExpMin] = useState("");
-  const [expMax, setExpMax] = useState("");
-  const [debouncedExp, setDebouncedExp] = useState({ min: "", max: "" });
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [page, setPage] = useState(1);
+  const settled = useDebounced(filters);
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setDebouncedQ(qInput.trim());
-      setDebouncedExp({ min: expMin.trim(), max: expMax.trim() });
-      setPage(1);
-    }, 250);
-    return () => clearTimeout(t);
-  }, [qInput, expMin, expMax]);
-
-  const taxQuery = useQuery({
+  const taxonomies = useQuery({
     queryKey: ["taxonomies"],
     queryFn: ({ signal }) => getTaxonomies(signal),
-  });
-  const taxonomies = taxQuery.data;
+  }).data;
 
-  const qs = new URLSearchParams({
-    page: String(page),
-    limit: String(PAGE_LIMIT),
-  });
-  if (debouncedQ) qs.set("q", debouncedQ);
-  if (departmentId) qs.set("departmentId", departmentId);
-  if (locationId) qs.set("locationId", locationId);
-  if (debouncedExp.min) qs.set("experienceMin", debouncedExp.min);
-  if (debouncedExp.max) qs.set("experienceMax", debouncedExp.max);
-  const qsString = qs.toString();
+  const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
+  for (const [key, value] of Object.entries(settled)) if (value.trim()) qs.set(key, value.trim());
 
   const query = useQuery({
-    queryKey: ["admin", "candidates", qsString],
-    queryFn: ({ signal }) => listAdminCandidates(qsString, signal),
+    queryKey: ["admin", "candidates", qs.toString()],
+    queryFn: ({ signal }) => listAdminCandidates(qs.toString(), signal),
+    placeholderData: keepPreviousData,
   });
 
   const rows = query.data?.data ?? [];
   const total = query.data?.meta?.total ?? rows.length;
-  const hasFilters = Boolean(
-    qInput || departmentId || locationId || expMin || expMax,
-  );
+  const filtered = Object.values(filters).some(Boolean);
 
-  function clearFilters() {
-    setQInput("");
-    setDepartmentId("");
-    setLocationId("");
-    setExpMin("");
-    setExpMax("");
+  function set(key: keyof typeof NO_FILTERS, value: string) {
+    setFilters((f) => ({ ...f, [key]: value }));
     setPage(1);
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-          Candidates Directory
-        </h1>
-        <p className="mt-1 text-sm text-muted-fg">
-          Admin-only searchable directory of registered industrial candidates.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader title="Candidates" description="Everyone who has made a job seeker account." />
 
-      <div className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-card">
-        <div className="relative max-w-md">
-          <MagnifyingGlass
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-fg"
-            aria-hidden="true"
-          />
-          <label htmlFor="admin-cand-search" className="sr-only">
-            Search candidates by name or designation
-          </label>
-          <TextInput
-            id="admin-cand-search"
-            type="search"
-            placeholder="Search by candidate name or designation…"
-            className="pl-9"
-            value={qInput}
-            onChange={(e) => setQInput(e.target.value)}
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label="Department" htmlFor="admin-cand-dept">
+      <Panel>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[2fr_1.3fr_1.3fr_1fr_1fr]">
+          <Field
+            label="Search candidates"
+            htmlFor="cand-search"
+            className="sm:col-span-2 xl:col-span-1"
+          >
+            <TextInput
+              id="cand-search"
+              type="search"
+              placeholder="Name or job title"
+              value={filters.q}
+              onChange={(e) => set("q", e.target.value)}
+            />
+          </Field>
+          <Field label="Department" htmlFor="cand-dept">
             <Select
-              id="admin-cand-dept"
-              value={departmentId}
-              onChange={(e) => {
-                setDepartmentId(e.target.value);
-                setPage(1);
-              }}
+              id="cand-dept"
+              value={filters.departmentId}
+              onChange={(e) => set("departmentId", e.target.value)}
             >
               <option value="">All departments</option>
               {taxonomies?.departments.map((d) => (
@@ -135,16 +98,13 @@ export default function AdminCandidatesPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Industrial area" htmlFor="admin-cand-loc">
+          <Field label="Wants to work in" htmlFor="cand-loc">
             <Select
-              id="admin-cand-loc"
-              value={locationId}
-              onChange={(e) => {
-                setLocationId(e.target.value);
-                setPage(1);
-              }}
+              id="cand-loc"
+              value={filters.locationId}
+              onChange={(e) => set("locationId", e.target.value)}
             >
-              <option value="">All areas</option>
+              <option value="">All estates</option>
               {taxonomies?.locations.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
@@ -152,53 +112,55 @@ export default function AdminCandidatesPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Min experience (yrs)" htmlFor="admin-cand-exp-min">
+          <Field label="Years from" htmlFor="cand-exp-min">
             <TextInput
-              id="admin-cand-exp-min"
+              id="cand-exp-min"
               type="number"
               min={0}
-              value={expMin}
-              onChange={(e) => setExpMin(e.target.value)}
+              value={filters.experienceMin}
+              onChange={(e) => set("experienceMin", e.target.value)}
             />
           </Field>
-          <Field label="Max experience (yrs)" htmlFor="admin-cand-exp-max">
+          <Field label="Years to" htmlFor="cand-exp-max">
             <TextInput
-              id="admin-cand-exp-max"
+              id="cand-exp-max"
               type="number"
               min={0}
-              value={expMax}
-              onChange={(e) => setExpMax(e.target.value)}
+              value={filters.experienceMax}
+              onChange={(e) => set("experienceMax", e.target.value)}
             />
           </Field>
-          <div className="flex items-end">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={!hasFilters}
-              onClick={clearFilters}
-            >
-              Clear filters
-            </Button>
-          </div>
         </div>
-      </div>
+        {filtered && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="mt-5"
+            onClick={() => {
+              setFilters(NO_FILTERS);
+              setPage(1);
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
+      </Panel>
 
       {query.isLoading ? (
         <TableSkeleton rows={5} cols={5} />
       ) : query.isError ? (
         <ErrorPanel
-          message="Could not load candidate directory."
+          title="Could not load candidates"
+          message="Check your connection and try again."
           onRetry={() => query.refetch()}
         />
       ) : rows.length === 0 ? (
-        <EmptyPanel
-          title="No matching candidates"
-          body="Try different filters or a different name or designation search."
-        />
+        <EmptyPanel title="Nobody matches" body="Try another name or fewer filters." />
       ) : (
         <>
           <DataTable
-            caption="Registered candidates directory"
+            caption="Candidates"
             rows={rows}
             rowKey={(c) => c.id}
             columns={[
@@ -206,99 +168,76 @@ export default function AdminCandidatesPage() {
                 key: "name",
                 header: "Candidate",
                 render: (c) => (
-                  <div className="space-y-1">
-                    <p className="font-semibold text-text">{c.fullName}</p>
-                    <p className="text-xs text-muted-fg">
-                      {c.user?.email ?? ""}
-                      {c.user?.phone ? ` · ${c.user.phone}` : ""}
+                  <>
+                    <Link
+                      href={`/admin/candidates/${c.id}`}
+                      className="text-base font-bold underline-offset-4 hover:underline"
+                    >
+                      {c.fullName}
+                    </Link>
+                    <p className="text-muted-fg">
+                      {[c.designation, c.currentCity].filter(Boolean).join(", ")}
                     </p>
-                    <DuplicatePhoneHint c={c} />
-                  </div>
+                  </>
                 ),
               },
               {
-                key: "role",
-                header: "Designation & City",
+                key: "contact",
+                header: "Contact",
                 render: (c) => (
-                  <span className="text-xs text-text-secondary">
-                    {c.designation ?? "—"}
-                    {c.currentCity ? ` · ${c.currentCity}` : ""}
-                    {c.department?.name ? ` · ${c.department.name}` : ""}
-                  </span>
+                  <>
+                    <p className="whitespace-nowrap">{c.user?.email}</p>
+                    <p className="text-muted-fg tabular-nums">{c.user?.phone ?? "No phone"}</p>
+                  </>
                 ),
+              },
+              {
+                key: "dept",
+                header: "Department",
+                render: (c) => c.department?.name ?? "Not given",
               },
               {
                 key: "exp",
                 header: "Experience",
-                render: (c) => (
-                  <span className="text-xs text-text-secondary tabular-nums">
-                    {c.totalExperienceYears != null
-                      ? `${c.totalExperienceYears} yrs`
-                      : "—"}
-                  </span>
-                ),
+                className: "whitespace-nowrap",
+                render: (c) => yearsLabel(c.totalExperienceYears) ?? "Not given",
               },
               {
-                key: "status",
-                header: "Account",
-                render: (c) => (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge status={c.user?.status ?? "ACTIVE"} />
-                    {c.profileVerifiedAt && <StatusBadge status="VERIFIED" />}
-                  </div>
-                ),
+                key: "notice",
+                header: "Notice",
+                className: "whitespace-nowrap",
+                render: (c) => noticeLabel(c.noticePeriodDays) ?? "Not given",
               },
               {
                 key: "joined",
-                header: "Registered",
-                render: (c) => (
-                  <time data-visual-mask className="text-xs text-muted-fg tabular-nums">
-                    {formatShortDate(c.createdAt)}
-                  </time>
-                ),
+                header: "Joined",
+                className: "whitespace-nowrap",
+                render: (c) => <span data-visual-mask>{formatShortDate(c.createdAt)}</span>,
               },
-              {
-                key: "open",
-                header: "Profile",
-                align: "right",
-                render: (c) => (
-                  <Button asChild size="sm" variant="secondary">
-                    <Link href={`/admin/candidates/${c.id}`}>View</Link>
-                  </Button>
-                ),
-              },
+              { key: "status", header: "Account", render: (c) => <Badges c={c} /> },
             ]}
             mobileCard={(c) => (
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-text">{c.fullName}</p>
-                    <p className="text-xs text-muted-fg">{c.user?.email}</p>
-                  </div>
-                  <StatusBadge status={c.user?.status ?? "ACTIVE"} />
+              <div className="space-y-3">
+                <div>
+                  <Link
+                    href={`/admin/candidates/${c.id}`}
+                    className="text-lg font-bold underline-offset-4 hover:underline"
+                  >
+                    {c.fullName}
+                  </Link>
+                  <p className="text-sm text-text-secondary">
+                    {[c.designation, yearsLabel(c.totalExperienceYears), c.currentCity]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                  <p className="text-sm break-all text-muted-fg">{c.user?.email}</p>
+                  {c.user?.phone && <p className="text-sm text-muted-fg">{c.user.phone}</p>}
                 </div>
-                <p className="text-xs text-text-secondary">
-                  {c.designation ?? "Designation N/A"} ·{" "}
-                  {c.totalExperienceYears != null
-                    ? `${c.totalExperienceYears} yrs exp`
-                    : "Exp N/A"}
-                </p>
-                <DuplicatePhoneHint c={c} />
-                <div className="flex justify-end border-t border-border pt-2.5">
-                  <Button asChild size="sm" variant="secondary">
-                    <Link href={`/admin/candidates/${c.id}`}>View</Link>
-                  </Button>
-                </div>
+                <Badges c={c} />
               </div>
             )}
           />
-
-          <PaginationBar
-            page={page}
-            limit={PAGE_LIMIT}
-            total={total}
-            onPageChange={setPage}
-          />
+          <PaginationBar page={page} limit={PAGE_LIMIT} total={total} onPageChange={setPage} />
         </>
       )}
     </div>

@@ -1,23 +1,26 @@
+import type { Metadata } from "next";
 import { RequireAuth } from "@/components/auth/auth-provider";
-import { AppShell, type AppNavItem } from "@/components/app-shell";
+import { SideNavShell, type AppNavItem } from "@/components/app-shell";
+
+export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 const nav: AppNavItem[] = [
-  { href: "/admin", label: "Operations Overview", icon: "home", group: "Operations" },
-  { href: "/admin/organizations", label: "Organizations", icon: "org", group: "Operations" },
-  { href: "/admin/jobs", label: "Job Moderation", icon: "jobs", group: "Operations" },
-  { href: "/admin/screening", label: "Screening Queue", icon: "screening", group: "Operations" },
-  { href: "/admin/candidates", label: "Candidates", icon: "candidates", group: "Operations" },
-  { href: "/admin/hiring", label: "Hiring Feedback", icon: "hiring", group: "Operations" },
-  { href: "/admin/deletion-requests", label: "Deletion Requests", icon: "deletion", group: "Operations" },
-  { href: "/admin/audit-logs", label: "Audit Logs", icon: "audit", group: "Operations" },
+  { href: "/admin", label: "Overview" },
+  { href: "/admin/screening", label: "Screening", group: "To review" },
+  { href: "/admin/jobs", label: "Jobs", group: "To review" },
+  { href: "/admin/organizations", label: "Companies and agencies", group: "To review" },
+  { href: "/admin/deletion-requests", label: "Deletion requests", group: "To review" },
+  { href: "/admin/candidates", label: "Candidates", group: "Records" },
+  { href: "/admin/hiring", label: "Hiring results", group: "Records" },
+  { href: "/admin/audit-logs", label: "Audit log", group: "Records" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <RequireAuth roles={["ADMIN"]}>
-      <AppShell area="Admin" nav={nav} variant="basalt-rail">
+      <SideNavShell area="Admin" nav={nav}>
         {children}
-      </AppShell>
+      </SideNavShell>
     </RequireAuth>
   );
 }

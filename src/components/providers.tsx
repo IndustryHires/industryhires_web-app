@@ -27,11 +27,9 @@ export function Providers({ children }: { children: ReactNode }) {
           {children}
           <Toaster
             position="bottom-right"
-            richColors
             closeButton
             toastOptions={{
-              className:
-                "!rounded-lg !border !border-border !bg-elevated !text-text !shadow-elevated",
+              className: "!rounded-xl !border-0 !bg-(--ink) !text-white !text-base !font-medium",
             }}
           />
         </AuthProvider>

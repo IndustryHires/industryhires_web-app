@@ -3,178 +3,180 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { FilterPills, PageHeader } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-panel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { listOrgJobs } from "@/lib/api/jobs";
-import { formatShortDate, jobLocationLabel } from "@/lib/jobs-format";
+import type { PublicJob } from "@/lib/api/types";
+import { formatShortDate } from "@/lib/jobs-format";
 
-type TabValue = "ALL" | "PUBLISHED" | "PENDING_REVIEW" | "DRAFT" | "PAUSED_CLOSED" | "REJECTED";
+const VIEWS = {
+  ALL: { label: "All", statuses: null },
+  PUBLISHED: { label: "Live", statuses: ["PUBLISHED"] },
+  PENDING_REVIEW: { label: "Waiting for review", statuses: ["PENDING_REVIEW"] },
+  DRAFT: { label: "Drafts", statuses: ["DRAFT"] },
+  REJECTED: { label: "Not approved", statuses: ["REJECTED"] },
+  PAUSED: { label: "Paused", statuses: ["PAUSED"] },
+  ENDED: { label: "Closed", statuses: ["CLOSED", "EXPIRED"] },
+};
+type View = keyof typeof VIEWS;
+
+function inView(job: PublicJob, view: View) {
+  return VIEWS[view].statuses?.includes(job.status) ?? true;
+}
+
+function JobActions({ job }: { job: PublicJob }) {
+  return (
+    <div className="flex gap-2 lg:justify-end">
+      {["DRAFT", "REJECTED", "PAUSED"].includes(job.status) && (
+        <Button asChild size="sm" variant="secondary">
+          <Link href={`/org/jobs/${job.id}/edit`}>
+            Edit<span className="sr-only"> {job.title}</span>
+          </Link>
+        </Button>
+      )}
+      <Button asChild size="sm" variant="secondary">
+        <Link href={`/org/jobs/${job.id}`}>
+          Open<span className="sr-only"> {job.title}</span>
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+function JobName({ job }: { job: PublicJob }) {
+  return (
+    <>
+      <Link
+        href={`/org/jobs/${job.id}`}
+        className="text-base font-bold underline-offset-4 hover:underline"
+      >
+        {job.title}
+      </Link>
+      {job.department?.name && <p className="text-muted-fg">{job.department.name}</p>}
+    </>
+  );
+}
 
 export default function OrgJobsPage() {
-  const [tab, setTab] = useState<TabValue>("ALL");
+  const [view, setView] = useState<View>("ALL");
 
-  const jobsQuery = useQuery({
+  const query = useQuery({
     queryKey: ["org", "jobs"],
     queryFn: ({ signal }) => listOrgJobs(signal),
   });
 
-  const allJobs = jobsQuery.data?.data ?? [];
-  const filtered = allJobs.filter((j) => {
-    if (tab === "ALL") return true;
-    if (tab === "PAUSED_CLOSED") {
-      return ["PAUSED", "CLOSED", "EXPIRED"].includes(j.status);
-    }
-    return j.status === tab;
-  });
+  const jobs = query.data?.data ?? [];
+  const rows = jobs.filter((job) => inView(job, view));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-            Jobs
-          </h1>
-          <p className="mt-1 text-sm text-muted-fg">
-            Create drafts, submit roles for moderation, and manage active listings.
-          </p>
-        </div>
-        <Button asChild size="md">
-          <Link href="/org/jobs/new">
-            <Plus size={15} weight="bold" aria-hidden="true" />
-            New job
-          </Link>
-        </Button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Your jobs"
+        description="We review each job before it goes live."
+        actions={
+          <Button asChild size="lg" variant="yellow">
+            <Link href="/org/jobs/new">Post a job</Link>
+          </Button>
+        }
+      />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)}>
-        <TabsList>
-          <TabsTrigger value="ALL">All ({allJobs.length})</TabsTrigger>
-          <TabsTrigger value="PUBLISHED">Published</TabsTrigger>
-          <TabsTrigger value="PENDING_REVIEW">Pending review</TabsTrigger>
-          <TabsTrigger value="DRAFT">Drafts</TabsTrigger>
-          <TabsTrigger value="PAUSED_CLOSED">Paused / Closed</TabsTrigger>
-          <TabsTrigger value="REJECTED">Rejected</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={tab} className="mt-6">
-      {jobsQuery.isLoading ? (
+      {query.isLoading ? (
         <TableSkeleton rows={5} cols={5} />
-      ) : jobsQuery.isError ? (
+      ) : query.isError ? (
         <ErrorPanel
-          message="Could not load your organization jobs."
-          onRetry={() => jobsQuery.refetch()}
+          title="Could not load your jobs"
+          message="Check your connection and try again."
+          onRetry={() => query.refetch()}
         />
-      ) : filtered.length === 0 ? (
+      ) : jobs.length === 0 ? (
         <EmptyPanel
-          title={allJobs.length === 0 ? "No jobs created yet" : "No jobs in this status"}
-          body="Create a draft opening and submit it for IndustryHires moderation."
-          action={
-            <Button asChild size="sm">
-              <Link href="/org/jobs/new">Create first role</Link>
-            </Button>
-          }
+          title="You have not added a job yet"
+          body="Write a draft, then send it to us for review."
         />
       ) : (
-        <DataTable
-          caption="Organization job openings"
-          rows={filtered}
-          rowKey={(j) => j.id}
-          columns={[
-            {
-              key: "title",
-              header: "Role",
-              render: (j) => (
-                <div>
-                  <Link
-                    href={`/org/jobs/${j.id}`}
-                    className="font-semibold text-text hover:text-accent"
-                  >
-                    {j.title}
-                  </Link>
-                  {j.department?.name && (
-                    <p className="text-xs text-muted-fg">{j.department.name}</p>
-                  )}
-                </div>
-              ),
-            },
-            {
-              key: "belt",
-              header: "Belt",
-              render: (j) => (
-                <span className="text-xs text-text-secondary">{jobLocationLabel(j)}</span>
-              ),
-            },
-            {
-              key: "openings",
-              header: "Openings",
-              render: (j) => (
-                <span className="text-xs tabular-nums">{j.openings ?? 1}</span>
-              ),
-            },
-            {
-              key: "status",
-              header: "Status",
-              render: (j) => <StatusBadge status={j.status} />,
-            },
-            {
-              key: "actions",
-              header: "Actions",
-              align: "right",
-              render: (j) => (
-                <div className="flex justify-end gap-2">
-                  {["DRAFT", "REJECTED", "PAUSED"].includes(j.status) && (
-                    <Button asChild size="sm" variant="ghost">
-                      <Link href={`/org/jobs/${j.id}/edit`}>Edit</Link>
-                    </Button>
-                  )}
-                  <Button asChild size="sm" variant="secondary">
-                    <Link href={`/org/jobs/${j.id}`}>Manage</Link>
-                  </Button>
-                </div>
-              ),
-            },
-          ]}
-          mobileCard={(j) => (
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <Link
-                    href={`/org/jobs/${j.id}`}
-                    className="font-semibold text-text hover:text-accent"
-                  >
-                    {j.title}
-                  </Link>
-                  <p className="mt-0.5 text-xs text-muted-fg">
-                    {jobLocationLabel(j)} · {j.openings ?? 1} opening(s)
+        <>
+          <FilterPills
+            label="Show jobs"
+            value={view}
+            onChange={setView}
+            options={(Object.keys(VIEWS) as View[])
+              .map((value) => ({
+                value,
+                label: VIEWS[value].label,
+                count: jobs.filter((job) => inView(job, value)).length,
+              }))
+              .filter((option) => option.count > 0 || option.value === view)}
+          />
+          {rows.length === 0 ? (
+            <EmptyPanel title="Nothing here" body="No jobs match this choice." />
+          ) : (
+            <DataTable
+              caption="Your jobs"
+              rows={rows}
+              rowKey={(job) => job.id}
+              columns={[
+                { key: "title", header: "Job", render: (job) => <JobName job={job} /> },
+                {
+                  key: "estate",
+                  header: "Estate",
+                  render: (job) => job.location?.name ?? "Not set",
+                },
+                {
+                  key: "openings",
+                  header: "Openings",
+                  render: (job) => <span className="tabular-nums">{job.openings ?? 1}</span>,
+                },
+                {
+                  key: "closes",
+                  header: "Closes",
+                  className: "whitespace-nowrap",
+                  render: (job) => (job.closingDate ? formatShortDate(job.closingDate) : "Not set"),
+                },
+                {
+                  key: "updated",
+                  header: "Last change",
+                  className: "whitespace-nowrap",
+                  render: (job) => (
+                    <span data-visual-mask>{formatShortDate(job.updatedAt ?? job.createdAt)}</span>
+                  ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  render: (job) => <StatusBadge status={job.status} />,
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  align: "right",
+                  render: (job) => <JobActions job={job} />,
+                },
+              ]}
+              mobileCard={(job) => (
+                <div className="space-y-3">
+                  <div>
+                    <JobName job={job} />
+                  </div>
+                  <StatusBadge status={job.status} />
+                  <p className="text-sm text-text-secondary">
+                    {[
+                      job.location?.name,
+                      `${job.openings ?? 1} ${(job.openings ?? 1) === 1 ? "opening" : "openings"}`,
+                      job.closingDate && `closes ${formatShortDate(job.closingDate)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   </p>
+                  <JobActions job={job} />
                 </div>
-                <StatusBadge status={j.status} />
-              </div>
-              <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs">
-                <span data-visual-mask className="text-muted-fg">
-                  Updated {formatShortDate(j.updatedAt ?? j.createdAt)}
-                </span>
-                <div className="flex gap-2">
-                  {["DRAFT", "REJECTED", "PAUSED"].includes(j.status) && (
-                    <Button asChild size="sm" variant="ghost">
-                      <Link href={`/org/jobs/${j.id}/edit`}>Edit</Link>
-                    </Button>
-                  )}
-                  <Button asChild size="sm" variant="secondary">
-                    <Link href={`/org/jobs/${j.id}`}>Manage</Link>
-                  </Button>
-                </div>
-              </div>
-            </div>
+              )}
+            />
           )}
-        />
+        </>
       )}
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }

@@ -1,153 +1,124 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DownloadSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Field, Select, TextArea } from "@/components/ui/field";
+import { Facts, FilterPills, PageHeader } from "@/components/ui/page";
 import { PaginationBar } from "@/components/ui/pagination";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-panel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getOrgVerificationDocUrl,
   listAdminOrganizations,
   setOrgVerification,
   type AdminOrganization,
 } from "@/lib/api/admin";
-import { ApiError } from "@/lib/api/client";
-import { formatDateTime } from "@/lib/jobs-format";
+import { errorText } from "@/lib/api/client";
+import { formatDateTime, formatShortDate } from "@/lib/jobs-format";
+import { orgTypeLabel } from "@/lib/labels";
 
 const PAGE_LIMIT = 20;
+const VIEWS = [
+  { value: "PENDING", label: "Waiting for review" },
+  { value: "VERIFIED", label: "Verified" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "UNVERIFIED", label: "Nothing sent yet" },
+  { value: "ALL", label: "All" },
+];
+
+function teamAndJobs(o: AdminOrganization) {
+  const members = o._count?.members ?? 0;
+  const jobs = o._count?.jobs ?? 0;
+  return `${members} ${members === 1 ? "person" : "people"}, ${jobs} ${jobs === 1 ? "job" : "jobs"}`;
+}
+
+/** The API keeps requests and our answers in one list. Requests are the ones nobody reviewed. */
+function sentOn(o: AdminOrganization) {
+  return o.verifications?.find((v) => !v.reviewedAt)?.createdAt;
+}
 
 export default function AdminOrganizationsPage() {
-  const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState("PENDING");
-  const [typeFilter, setTypeFilter] = useState("ALL");
+  const params = useSearchParams();
+  const [status, setStatus] = useState(params.get("status") ?? "PENDING");
+  const [type, setType] = useState(params.get("type") ?? "");
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<AdminOrganization | null>(null);
-  const [reviewNotes, setReviewNotes] = useState("");
+  const [openId, setOpenId] = useState(params.get("open"));
 
-  const qs = new URLSearchParams({
-    page: String(page),
-    limit: String(PAGE_LIMIT),
-  });
-  if (statusFilter !== "ALL") qs.set("verificationStatus", statusFilter);
-  if (typeFilter !== "ALL") qs.set("type", typeFilter);
+  const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
+  if (status !== "ALL") qs.set("verificationStatus", status);
+  if (type) qs.set("type", type);
 
-  const orgsQuery = useQuery({
-    queryKey: ["admin", "orgs", statusFilter, typeFilter, page],
+  const query = useQuery({
+    queryKey: ["admin", "orgs", status, type, page],
     queryFn: ({ signal }) => listAdminOrganizations(qs.toString(), signal),
   });
 
-  const decisionMutation = useMutation({
-    mutationFn: ({
-      orgId,
-      status,
-    }: {
-      orgId: string;
-      status: "VERIFIED" | "REJECTED";
-    }) => setOrgVerification(orgId, status, reviewNotes.trim() || undefined),
-    onSuccess: (_, vars) => {
-      setSelected(null);
-      setReviewNotes("");
-      queryClient.invalidateQueries({ queryKey: ["admin", "orgs"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
-      toast.success(
-        vars.status === "VERIFIED"
-          ? "Organization verified."
-          : "Organization verification rejected.",
-      );
-    },
-    onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : "Action failed.");
-    },
-  });
+  const rows = query.data?.data ?? [];
+  const total = query.data?.meta?.total ?? rows.length;
+  const selected = rows.find((o) => o.id === openId);
 
-  async function handleOpenDoc(orgId: string, documentKey: string) {
-    try {
-      const { url } = await getOrgVerificationDocUrl(orgId, documentKey);
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : "Could not open verification document.",
-      );
-    }
+  function inspectButton(o: AdminOrganization) {
+    return (
+      <Button type="button" size="sm" variant="secondary" onClick={() => setOpenId(o.id)}>
+        Inspect<span className="sr-only"> {o.name}</span>
+      </Button>
+    );
   }
 
-  const rows = orgsQuery.data?.data ?? [];
-  const total = orgsQuery.data?.meta?.total ?? rows.length;
-
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-          Organizations
-        </h1>
-        <p className="mt-1 text-sm text-muted-fg">
-          Verify employer and agency identities, inspect uploaded documents, and record audit notes.
-        </p>
+    <div className="space-y-4">
+      <PageHeader
+        title="Organizations"
+        description="Check that each company or agency is real before its jobs go live."
+      />
+
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <FilterPills
+          label="Show organizations"
+          options={VIEWS}
+          value={status}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+        <Select
+          aria-label="Type of organization"
+          className="w-full sm:w-64"
+          value={type}
+          onChange={(e) => {
+            setType(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Companies and agencies</option>
+          <option value="COMPANY">Companies</option>
+          <option value="AGENCY">Agencies</option>
+        </Select>
       </div>
 
-      <div className="max-w-[12rem]">
-        <Field label="Organization type" htmlFor="admin-org-type">
-          <Select
-            id="admin-org-type"
-            value={typeFilter}
-            onChange={(e) => {
-              setTypeFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="ALL">All types</option>
-            <option value="COMPANY">Companies</option>
-            <option value="AGENCY">Agencies</option>
-          </Select>
-        </Field>
-      </div>
-
-      <Tabs
-        value={statusFilter}
-        onValueChange={(v) => {
-          setStatusFilter(v);
-          setPage(1);
-        }}
-      >
-        <TabsList>
-          <TabsTrigger value="PENDING">Pending</TabsTrigger>
-          <TabsTrigger value="UNVERIFIED">Unverified</TabsTrigger>
-          <TabsTrigger value="VERIFIED">Verified</TabsTrigger>
-          <TabsTrigger value="REJECTED">Rejected</TabsTrigger>
-          <TabsTrigger value="ALL">All</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={statusFilter} className="mt-6">
-      {orgsQuery.isLoading ? (
+      {query.isLoading ? (
         <TableSkeleton rows={5} cols={5} />
-      ) : orgsQuery.isError ? (
+      ) : query.isError ? (
         <ErrorPanel
-          message="Could not load organizations."
-          onRetry={() => orgsQuery.refetch()}
+          title="Could not load organizations"
+          message="Check your connection and try again."
+          onRetry={() => query.refetch()}
         />
       ) : rows.length === 0 ? (
         <EmptyPanel
-          title="No organizations in this view"
-          body="Switch tabs to inspect organizations in other verification states."
+          title={status === "PENDING" ? "Nothing to verify" : "No organizations here"}
+          body={status === "PENDING" ? "Every request has been answered." : "Try another choice."}
         />
       ) : (
         <>
           <DataTable
-            caption="Admin organizations list"
+            caption="Organizations"
             rows={rows}
             rowKey={(o) => o.id}
             columns={[
@@ -155,258 +126,228 @@ export default function AdminOrganizationsPage() {
                 key: "name",
                 header: "Organization",
                 render: (o) => (
-                  <div>
-                    <p className="font-semibold text-text">{o.name}</p>
-                    <p className="text-xs text-muted-fg">
-                      {o.industrialArea?.name ?? "Belt not set"}
-                      {o.industry?.name ? ` · ${o.industry.name}` : ""}
-                    </p>
-                  </div>
+                  <>
+                    <p className="text-base font-bold">{o.name}</p>
+                    <p className="text-muted-fg">{orgTypeLabel(o.type)}</p>
+                  </>
                 ),
               },
               {
-                key: "type",
-                header: "Type",
-                render: (o) => <StatusBadge status={o.type} />,
+                key: "industry",
+                header: "Industry",
+                render: (o) => o.industry?.name ?? "Not given",
+              },
+              {
+                key: "estate",
+                header: "Estate",
+                render: (o) => o.industrialArea?.name ?? "Not given",
               },
               {
                 key: "counts",
-                header: "Team / Jobs",
+                header: "Team and jobs",
+                className: "whitespace-nowrap",
+                render: teamAndJobs,
+              },
+              {
+                key: "sent",
+                header: "Request sent",
+                className: "whitespace-nowrap",
                 render: (o) => (
-                  <span className="text-xs text-text-secondary tabular-nums">
-                    {o._count?.members ?? 0} members · {o._count?.jobs ?? 0} jobs
-                  </span>
+                  <span data-visual-mask>{sentOn(o) ? formatShortDate(sentOn(o)) : "Not yet"}</span>
                 ),
               },
               {
                 key: "status",
-                header: "Verification",
+                header: "Status",
                 render: (o) => <StatusBadge status={o.verificationStatus} />,
               },
-              {
-                key: "action",
-                header: "Review",
-                align: "right",
-                render: (o) => (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setSelected(o);
-                      setReviewNotes("");
-                    }}
-                  >
-                    Inspect
-                  </Button>
-                ),
-              },
+              { key: "action", header: "Actions", align: "right", render: inspectButton },
             ]}
             mobileCard={(o) => (
               <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-text">{o.name}</p>
-                    <p className="text-xs text-muted-fg">
-                      {o.type} · {o.industrialArea?.name ?? "Gujarat"}
-                    </p>
-                  </div>
-                  <StatusBadge status={o.verificationStatus} />
+                <div>
+                  <p className="text-lg font-bold">{o.name}</p>
+                  <p className="text-sm text-text-secondary">
+                    {[orgTypeLabel(o.type), o.industry?.name, o.industrialArea?.name]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                  <p className="text-sm text-muted-fg">{teamAndJobs(o)}</p>
                 </div>
-                <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs">
-                  <span className="text-muted-fg tabular-nums">
-                    {o._count?.members ?? 0} members · {o._count?.jobs ?? 0} jobs
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setSelected(o);
-                      setReviewNotes("");
-                    }}
-                  >
-                    Inspect
-                  </Button>
+                <div className="flex items-center justify-between gap-3">
+                  <StatusBadge status={o.verificationStatus} />
+                  {inspectButton(o)}
                 </div>
               </div>
             )}
           />
-
-          <PaginationBar
-            page={page}
-            limit={PAGE_LIMIT}
-            total={total}
-            onPageChange={setPage}
-          />
+          <PaginationBar page={page} limit={PAGE_LIMIT} total={total} onPageChange={setPage} />
         </>
       )}
-        </TabsContent>
-      </Tabs>
 
-      {/* Inspection Modal (centered) */}
-      <Dialog
-        open={Boolean(selected)}
-        onOpenChange={(open) => !open && setSelected(null)}
-      >
-        <DialogContent className="flex max-h-[90vh] max-w-xl flex-col overflow-hidden p-0">
+      <Sheet open={Boolean(selected)} onOpenChange={(open) => !open && setOpenId(null)}>
+        <SheetContent className="max-w-2xl">
           {selected && (
-            <>
-              <div className="border-b border-border px-6 pb-4 pt-6">
-                <DialogHeader
-                  title={selected.name}
-                  description={`${selected.type} · ${selected.industrialArea?.name ?? "Gujarat"}`}
-                />
-              </div>
+            <OrganizationReview key={selected.id} org={selected} onDone={() => setOpenId(null)} />
+          )}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
 
-              <div className="max-h-[min(60vh,32rem)] space-y-5 overflow-y-auto px-6 py-5">
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={selected.verificationStatus} />
-                  <StatusBadge status={selected.type} />
-                </div>
+function OrganizationReview({ org, onDone }: { org: AdminOrganization; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const [notes, setNotes] = useState("");
 
-                {selected.contactPersonName && (
-                  <div className="text-xs">
-                    <p className="font-semibold text-text-secondary">Contact person</p>
-                    <p className="mt-0.5 text-muted-fg">{selected.contactPersonName}</p>
-                  </div>
-                )}
+  const decide = useMutation({
+    mutationFn: (status: "VERIFIED" | "REJECTED") =>
+      setOrgVerification(org.id, status, notes.trim() || undefined),
+    onSuccess: (_, status) => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "orgs"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
+      toast.success(status === "VERIFIED" ? "Organization verified." : "Request rejected.");
+      onDone();
+    },
+    onError: (err) => toast.error(errorText(err, "Could not save your decision.")),
+  });
 
-                {selected.hrEmail && (
-                  <div className="text-xs">
-                    <p className="font-semibold text-text-secondary">HR email</p>
-                    <a
-                      href={`mailto:${selected.hrEmail}`}
-                      className="mt-0.5 block text-accent hover:underline"
-                    >
-                      {selected.hrEmail}
-                    </a>
-                  </div>
-                )}
+  async function openDocument(documentKey: string) {
+    try {
+      const { url } = await getOrgVerificationDocUrl(org.id, documentKey);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      toast.error(errorText(err, "Could not open the document."));
+    }
+  }
 
-                {selected.businessDetails && (
-                  <div className="text-xs">
-                    <p className="font-semibold text-text-secondary">Business details</p>
-                    <p className="mt-0.5 whitespace-pre-line text-muted-fg">
-                      {selected.businessDetails}
+  const verified = org.verificationStatus === "VERIFIED";
+  const records = org.verifications ?? [];
+
+  return (
+    <>
+      <SheetHeader title={org.name} description={orgTypeLabel(org.type) ?? undefined} />
+      <div className="flex-1 space-y-7 overflow-y-auto px-5 pb-6">
+        <StatusBadge status={org.verificationStatus} />
+
+        <section>
+          <h3 className="mb-3 text-lg font-bold">Requests and answers</h3>
+          {records.length === 0 ? (
+            <p className="text-text-secondary">Nothing sent yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {records.map((v) => (
+                <li key={v.id} className="well p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <StatusBadge
+                      status={v.status}
+                      label={v.status === "PENDING" ? "They sent" : undefined}
+                    />
+                    <p data-visual-mask className="text-sm text-muted-fg tabular-nums">
+                      {formatDateTime(v.reviewedAt ?? v.createdAt)}
                     </p>
                   </div>
-                )}
+                  {v.notes && <p className="mt-2 whitespace-pre-line">{v.notes}</p>}
+                  {v.documentKey && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      className="mt-3 bg-white"
+                      onClick={() => openDocument(v.documentKey!)}
+                    >
+                      Open document
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-                {selected.address && (
-                  <div className="text-xs">
-                    <p className="font-semibold text-text-secondary">Address</p>
-                    <p className="mt-0.5 text-muted-fg">{selected.address}</p>
-                  </div>
-                )}
-
-                {selected.website && (
-                  <div className="text-xs">
-                    <p className="font-semibold text-text-secondary">Website</p>
+        <section>
+          <h3 className="mb-3 text-lg font-bold">Details</h3>
+          <Facts
+            items={[
+              { label: "Contact person", value: org.contactPersonName },
+              {
+                label: "HR email",
+                value: org.hrEmail && (
+                  <a href={`mailto:${org.hrEmail}`} className="link break-all">
+                    {org.hrEmail}
+                  </a>
+                ),
+              },
+              { label: "Industry", value: org.industry?.name },
+              { label: "Estate", value: org.industrialArea?.name },
+              {
+                label: "Website",
+                value:
+                  org.website && /^https?:\/\//i.test(org.website) ? (
                     <a
-                      href={selected.website}
+                      href={org.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-0.5 block text-accent hover:underline"
+                      className="link break-all"
                     >
-                      {selected.website}
+                      {org.website}
                     </a>
-                  </div>
-                )}
-
-                <div className="border-t border-border pt-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
-                    Verification Submissions
-                  </h3>
-                  {selected.verifications && selected.verifications.length > 0 ? (
-                    <ul className="mt-3 space-y-3">
-                      {selected.verifications.map((v) => (
-                        <li
-                          key={v.id}
-                          className="rounded-lg border border-border bg-canvas p-3 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <StatusBadge status={v.status} />
-                            <time data-visual-mask className="text-muted-fg tabular-nums">
-                              {formatDateTime(v.createdAt)}
-                            </time>
-                          </div>
-                          {v.notes && (
-                            <p className="mt-2 text-text-secondary">{v.notes}</p>
-                          )}
-                          {v.documentKey && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              className="mt-2.5"
-                              onClick={() =>
-                                handleOpenDoc(selected.id, v.documentKey!)
-                              }
-                            >
-                              <DownloadSimple size={14} aria-hidden="true" />
-                              Open verification document
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
                   ) : (
-                    <p className="mt-2 text-xs text-muted-fg">
-                      No verification documents submitted yet.
-                    </p>
-                  )}
-                </div>
+                    org.website
+                  ),
+              },
+              { label: "Team and jobs", value: teamAndJobs(org) },
+              { label: "Joined", value: org.createdAt && formatShortDate(org.createdAt) },
+              { label: "Address", value: org.address, wide: true },
+              { label: "Business details", value: org.businessDetails, wide: true },
+              { label: "About", value: org.description, wide: true },
+            ]}
+          />
+        </section>
 
-                <div className="border-t border-border pt-4">
-                  <Field
-                    label="Reviewer notes (logged in audit trail)"
-                    htmlFor="admin-org-notes"
-                  >
-                    <TextArea
-                      id="admin-org-notes"
-                      rows={3}
-                      placeholder="e.g., Verified GST certificate and plant unit address."
-                      value={reviewNotes}
-                      onChange={(e) => setReviewNotes(e.target.value)}
-                    />
-                  </Field>
-                </div>
-              </div>
+        <Field
+          label="Reviewer notes"
+          htmlFor="admin-org-notes"
+          hint={
+            verified
+              ? "Say why you are taking the verification away. The organization can read this."
+              : "The organization can read this. If you reject, say what to send instead."
+          }
+        >
+          <TextArea
+            id="admin-org-notes"
+            rows={3}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </Field>
+      </div>
 
-              <DialogFooter className="mt-0 border-t border-border px-6 py-4 sm:justify-stretch">
-                <Button
-                  type="button"
-                  variant="danger"
-                  className="flex-1"
-                  loading={decisionMutation.isPending}
-                  onClick={() =>
-                    decisionMutation.mutate({
-                      orgId: selected.id,
-                      status: "REJECTED",
-                    })
-                  }
-                >
-                  Reject
-                </Button>
-                <Button
-                  type="button"
-                  className="flex-1"
-                  loading={decisionMutation.isPending}
-                  onClick={() =>
-                    decisionMutation.mutate({
-                      orgId: selected.id,
-                      status: "VERIFIED",
-                    })
-                  }
-                >
-                  Approve &amp; Verify
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
+      <div className="flex flex-wrap gap-2 border-t border-border p-5">
+        {!verified && (
+          <Button
+            type="button"
+            className="flex-1"
+            disabled={decide.isPending}
+            loading={decide.isPending && decide.variables === "VERIFIED"}
+            onClick={() => decide.mutate("VERIFIED")}
+          >
+            Approve &amp; verify
+          </Button>
+        )}
+        {org.verificationStatus !== "REJECTED" && (
+          <Button
+            type="button"
+            variant="danger"
+            className="flex-1"
+            disabled={decide.isPending}
+            loading={decide.isPending && decide.variables === "REJECTED"}
+            onClick={() => decide.mutate("REJECTED")}
+          >
+            {verified ? "Take verification away" : "Reject"}
+          </Button>
+        )}
+      </div>
+    </>
   );
 }

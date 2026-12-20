@@ -1,79 +1,50 @@
 @import "tailwindcss";
 
-/* Foundry Ledger — Light-Only Industrial Editorial Design System (WCAG 2.2 AA/AAA) */
+/* One design for the whole site: public pages and dashboards. See DESIGN.md. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Core Surfaces */
-  --bg-canvas: #f2efe9;       /* Travertine */
-  --bg-surface: #faf9f6;      /* Alabaster */
-  --bg-elevated: #ffffff;     /* Chalk */
-  --bg-subtle: #e5e1d8;       /* Compacted Sand */
-  --bg-admin-rail: #23272a;   /* Deep Basalt (Admin Operations Rail only) */
+  /* Brand */
+  --safety-yellow: #ffc20e;
+  --ink: #111111;
+  --grid-bg: #eceef0;
+  --graphite: #0c0d0f;
 
-  /* Hairlines & Structural Rules */
-  --border-subtle: #dfdbd2;
-  --border-strong: #b8b2a6;
-  --graphic-muted: #858b88;   /* Non-text graphics/ticks only */
+  /* Surfaces */
+  --bg-canvas: var(--grid-bg);
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f4f5f6;
 
-  /* Ink Hierarchy */
-  --text-primary: #23272a;    /* 13.12:1 on Travertine, 14.30:1 on Alabaster */
-  --text-secondary: #464c50;  /* 7.59:1 AAA */
-  --text-muted: #585f5d;      /* 5.70:1 on Travertine, 6.21:1 on Alabaster */
+  /* Rules */
+  --border-subtle: #dfe2e5;
+  --border-strong: #868b91;
+  --graphic-muted: #6b6f75;
 
-  /* Primary CTA (Deep Basalt) */
-  --cta-primary: #23272a;
-  --cta-primary-hover: #353b40;
-  --cta-primary-fg: #faf9f6;
+  /* Text */
+  --text-primary: #111111;
+  --text-secondary: #33373c;
+  --text-muted: #555a60;
 
-  /* Copper Accent System */
-  --accent: #924a25;          /* Burnished Copper (5.67:1 on canvas, 6.18:1 on surface) */
-  --accent-hover: #7a3c1c;
-  --accent-graphic: #b66a43;  /* Raw Copper — strictly non-text graphics, icons & borders */
-  --accent-soft: #f2e5dc;     /* Soft Copper Wash */
-  --accent-soft-fg: #874320;  /* 5.96:1 on Soft Copper Wash */
-  --accent-fg: #ffffff;
+  /* Actions. A quiet button is white on the grey page and grey on a white panel. */
+  --cta-primary: var(--ink);
+  --cta-primary-fg: #ffffff;
+  --btn-quiet: #ffffff;
+  --btn-quiet-hover: #d9dcdf;
+  --accent: var(--ink);
+  --accent-soft: var(--grid-bg);
 
-  /* Admin Rail Tokens (#23272A ground) */
-  --rail-fg: #f2efe9;         /* 13.12:1 */
-  --rail-muted: #b4bab6;      /* 7.63:1 */
-  --rail-accent: #e29872;     /* 6.43:1 */
-  --rail-border: rgba(242, 239, 233, 0.14);
+  /* Status only */
+  --trust: #17663a;
+  --trust-soft: #e0f1e6;
+  --warn: #7a4a00;
+  --warn-soft: #fff0cc;
+  --danger: #b3201a;
+  --danger-soft: #fdeae9;
+  --neutral-soft: #e4e7ea;
 
-  /* Semantic Statuses (all >= 6.2:1 AA) */
-  --trust: #245a45;
-  --trust-soft: #e6f1ec;
-  --warn: #7e4e11;
-  --warn-soft: #f9f0df;
-  --danger: #9b2d26;
-  --danger-soft: #fceceb;
-  --neutral-soft: #eae6dd;
-
-  /* Radii & Warm Elevation */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-full: 9999px;
-
-  --shadow-card: 0 1px 2px rgba(35, 39, 42, 0.04), 0 4px 14px rgba(35, 39, 42, 0.03);
-  --shadow-elevated: 0 4px 12px rgba(35, 39, 42, 0.08), 0 16px 36px rgba(35, 39, 42, 0.07);
-
-  /* Crisp Industrial Motion */
-  --motion-instant: 80ms;
-  --motion-micro: 120ms;
-  --motion-fast: 160ms;
-  --motion-base: 220ms;
-  --motion-slow: 300ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Legacy alias bindings */
-  --canvas: var(--bg-canvas);
-  --surface: var(--bg-surface);
-  --surface-2: var(--bg-subtle);
-  --line: var(--border-subtle);
-  --text: var(--text-primary);
-  --mute: var(--text-muted);
+  --font-body: var(--font-anek);
 }
 
 @theme inline {
@@ -82,29 +53,18 @@
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-subtle: var(--bg-subtle);
-  --color-surface-2: var(--bg-subtle);
   --color-elevated: var(--bg-elevated);
-  --color-admin-rail: var(--bg-admin-rail);
   --color-border: var(--border-subtle);
   --color-border-strong: var(--border-strong);
-  --color-line: var(--border-subtle);
-  --color-graphic-muted: var(--graphic-muted);
 
   --color-text: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-muted-fg: var(--text-muted);
-  --color-mute: var(--text-muted);
 
   --color-cta: var(--cta-primary);
-  --color-cta-hover: var(--cta-primary-hover);
   --color-cta-fg: var(--cta-primary-fg);
-
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-graphic: var(--accent-graphic);
   --color-accent-soft: var(--accent-soft);
-  --color-accent-soft-fg: var(--accent-soft-fg);
-  --color-accent-fg: var(--accent-fg);
 
   --color-trust: var(--trust);
   --color-trust-soft: var(--trust-soft);
@@ -115,77 +75,74 @@
   --color-neutral-soft: var(--neutral-soft);
 
   --font-sans: var(--font-body);
-  --font-mono: var(--font-mono);
-  --font-family-display: var(--font-display);
 
-  /* Slightly larger + heavier type for industrial UI readability */
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.25rem;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.375rem;
+  /* Nothing on the site is smaller than 15px. */
+  --text-xs: 0.9375rem;
+  --text-xs--line-height: 1.3rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.45rem;
   --text-base: 1.0625rem;
-  --text-base--line-height: 1.65rem;
+  --text-base--line-height: 1.6rem;
   --text-lg: 1.1875rem;
-  --text-lg--line-height: 1.8rem;
+  --text-lg--line-height: 1.7rem;
   --text-xl: 1.3125rem;
-  --text-xl--line-height: 1.85rem;
+  --text-xl--line-height: 1.7rem;
   --text-2xl: 1.625rem;
-  --text-2xl--line-height: 2.1rem;
-  --text-3xl: 2rem;
-  --text-3xl--line-height: 2.35rem;
-  --text-4xl: 2.5rem;
-  --text-4xl--line-height: 1.15;
-  --text-5xl: 3.25rem;
-  --text-5xl--line-height: 1.1;
+  --text-2xl--line-height: 1.9rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.75rem;
+  --text-4xl--line-height: 1.02;
 
-  --font-weight-normal: 500;
-  --font-weight-medium: 600;
-  --font-weight-semibold: 650;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
   --font-weight-bold: 700;
+}
 
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
+@theme {
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
 }
 
 @layer base {
   html {
     background: var(--bg-canvas);
     color: var(--text-primary);
-    scroll-behavior: smooth;
   }
 
   body {
     min-height: 100%;
     background: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body), system-ui, sans-serif;
     font-size: 1.0625rem;
-    font-weight: 500;
-    line-height: 1.65;
+    font-weight: 400;
+    line-height: 1.5;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
-    color: var(--text-primary);
+    background: var(--safety-yellow);
+    color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--ink);
     outline-offset: 2px;
   }
+  .on-dark :focus-visible {
+    outline-color: var(--safety-yellow);
+  }
 
-  /* Ensure sticky headers never obscure focused anchors (WCAG 2.2 2.4.11) */
+  /* Keep focused items clear of the sticky header. */
   :target,
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible {
-    scroll-margin-top: 5rem;
-    scroll-margin-bottom: 5rem;
+  :is(a, button, input, select, textarea):focus-visible {
+    scroll-margin-block: 6rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -200,26 +157,44 @@
   }
 }
 
-@layer utilities {
+@layer components {
+  /* Headlines. */
+  .display {
+    font-weight: 700;
+    font-stretch: 84%;
+    line-height: 0.98;
+    letter-spacing: -0.022em;
+  }
+
+  /* Logo, footer and menu. */
   .font-display {
-    font-family: var(--font-display), Georgia, serif;
-    font-weight: 400;
-    letter-spacing: -0.02em;
+    font-weight: 800;
+    font-stretch: 78%;
+    letter-spacing: -0.005em;
   }
 
-  .font-mono-code {
-    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  /* The white tile every dashboard section sits on. */
+  .panel {
+    --btn-quiet: var(--bg-canvas);
+    background: var(--bg-surface);
+    border-radius: var(--radius-xl);
   }
 
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+  /* A grey area inside a panel. */
+  .well {
+    --btn-quiet: #ffffff;
+    background: var(--bg-subtle);
+    border-radius: var(--radius-lg);
   }
 
-  .shadow-card {
-    box-shadow: var(--shadow-card);
+  .link {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #a9adb2;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
   }
-
-  .shadow-elevated {
-    box-shadow: var(--shadow-elevated);
+  .link:hover {
+    text-decoration-color: currentColor;
   }
 }

@@ -15,7 +15,7 @@ export default async function HomePage() {
   return (
     <div className="home">
       <SmoothScroll />
-      <SiteHeader tone="light" />
+      <SiteHeader />
       <main id="main-content">
         <HomeMotion>
           <Intro />

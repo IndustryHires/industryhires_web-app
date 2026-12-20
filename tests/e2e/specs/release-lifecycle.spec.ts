@@ -27,7 +27,7 @@ test.describe("Critical cross-role release gate & end-to-end hiring lifecycle", 
     await expect(candPage.getByText("Amit_Desai_CV.pdf")).toBeVisible();
 
     // Consent required
-    await candPage.getByLabel(/consent to IndustryHires screening/i).check();
+    await candPage.getByLabel(/consent to Vacenco screening/i).check();
     await candPage.getByRole("button", { name: "Submit application" }).click();
 
     // Confirmation screen with link to track this application

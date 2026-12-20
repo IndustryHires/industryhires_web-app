@@ -18,7 +18,7 @@ export function MultiSelectChips({
   ariaLabel: string;
 }) {
   if (items.length === 0) {
-    return <p className="text-xs text-muted-fg">{emptyLabel}</p>;
+    return <p className="text-sm text-muted-fg">{emptyLabel}</p>;
   }
 
   function toggle(id: string) {
@@ -30,11 +30,7 @@ export function MultiSelectChips({
   }
 
   return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className="flex flex-wrap gap-2"
-    >
+    <div role="group" aria-label={ariaLabel} className="flex flex-wrap gap-2">
       {items.map((item) => {
         const active = selectedIds.includes(item.id);
         return (
@@ -44,13 +40,11 @@ export function MultiSelectChips({
             aria-pressed={active}
             onClick={() => toggle(item.id)}
             className={cn(
-              "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
-              active
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text",
+              "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors",
+              active ? "bg-(--ink) text-white" : "bg-(--bg-canvas) hover:bg-(--btn-quiet-hover)",
             )}
           >
-            {active && <Check size={12} weight="bold" aria-hidden="true" />}
+            {active && <Check size={14} weight="bold" aria-hidden="true" />}
             {item.name}
           </button>
         );

@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { AuthShell } from "@/components/auth/auth-shell";
 import { useAuth } from "@/components/auth/auth-provider";
+import { FormError, PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Field, TextInput } from "@/components/ui/field";
-import { login } from "@/lib/api/auth";
-import { ApiError } from "@/lib/api/client";
+import { Notice } from "@/components/ui/page";
+import { login, resendVerification } from "@/lib/api/auth";
+import { ApiError, errorText } from "@/lib/api/client";
 import { homeForRole } from "@/lib/api/session";
 
 const loginSchema = z.object({
@@ -28,12 +28,16 @@ function safeNextPath(raw: string | null) {
   return raw;
 }
 
-function LoginForm() {
+export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setSession } = useAuth();
-  const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  // Set after sign-up (?verify=sent) or when the API refuses an unverified account.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(() =>
+    searchParams.get("verify") === "sent" ? searchParams.get("email") : null,
+  );
+  const [resending, setResending] = useState(false);
 
   const {
     register,
@@ -41,6 +45,7 @@ function LoginForm() {
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
+    defaultValues: { email: unverifiedEmail ?? "", password: "" },
   });
 
   async function onSubmit(values: LoginValues) {
@@ -48,28 +53,47 @@ function LoginForm() {
     try {
       const session = await login(values.email, values.password);
       setSession(session);
-      toast.success("Signed in successfully.");
+      toast.success("You are signed in.");
       const next = safeNextPath(searchParams.get("next"));
       router.replace(next ?? homeForRole(session.user.role));
     } catch (err) {
-      setServerError(
-        err instanceof ApiError
-          ? err.message
-          : "Unable to sign in right now. Please try again.",
-      );
+      if (err instanceof ApiError && err.status === 403 && /verif/i.test(err.message)) {
+        setUnverifiedEmail(values.email);
+        return;
+      }
+      setServerError(errorText(err, "Unable to sign in right now. Please try again."));
+    }
+  }
+
+  async function handleResend() {
+    if (!unverifiedEmail) return;
+    setResending(true);
+    try {
+      await resendVerification(unverifiedEmail);
+      toast.success("We sent the email again.");
+    } catch (err) {
+      toast.error(errorText(err, "We could not send the email. Please try again."));
+    } finally {
+      setResending(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-      {serverError && (
-        <div
-          role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      {unverifiedEmail && (
+        <Notice
+          tone="warn"
+          title="Check your email"
+          action={
+            <Button type="button" variant="secondary" loading={resending} onClick={handleResend}>
+              Send the email again
+            </Button>
+          }
         >
-          {serverError}
-        </div>
+          Open the link we sent to {unverifiedEmail} to confirm your account, then sign in.
+        </Notice>
       )}
+      <FormError message={serverError} />
 
       <Field label="Email address" htmlFor="login-email" error={errors.email?.message} required>
         <TextInput
@@ -83,64 +107,22 @@ function LoginForm() {
       </Field>
 
       <Field label="Password" htmlFor="login-password" error={errors.password?.message} required>
-        <div className="relative">
-          <TextInput
-            id="login-password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            className="pr-10"
-            aria-invalid={Boolean(errors.password)}
-            {...register("password")}
-          />
-          <button
-            type="button"
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded text-muted-fg hover:text-text cursor-pointer"
-          >
-            {showPassword ? (
-              <EyeSlash size={16} aria-hidden="true" />
-            ) : (
-              <Eye size={16} aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <PasswordInput
+          id="login-password"
+          autoComplete="current-password"
+          aria-invalid={Boolean(errors.password)}
+          {...register("password")}
+        />
       </Field>
-
-      <div className="flex items-center justify-end">
-        <Link
-          href="/forgot-password"
-          className="text-xs font-medium text-accent hover:underline"
-        >
-          Forgot password?
-        </Link>
-      </div>
 
       <Button type="submit" loading={isSubmitting} className="w-full" size="lg">
         Sign in
       </Button>
+      <p>
+        <Link href="/forgot-password" className="link">
+          I forgot my password
+        </Link>
+      </p>
     </form>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <AuthShell
-      title="Sign in to IndustryHires"
-      subtitle="Access your candidate, employer, agency, or admin workspace."
-      footer={
-        <p>
-          New to IndustryHires?{" "}
-          <Link href="/register" className="font-semibold text-accent underline underline-offset-2">
-            Create an account
-          </Link>
-        </p>
-      }
-    >
-      <Suspense fallback={<div className="h-56 animate-pulse rounded-lg bg-subtle" />}>
-        <LoginForm />
-      </Suspense>
-    </AuthShell>
   );
 }

@@ -58,20 +58,30 @@ test.describe("Authentication, recovery & role-based access control", () => {
 
     await page.goto("/register");
     await page.getByLabel("Full name").fill("Kiran Patel");
+    await page.getByLabel("Mobile number").fill("9876543210");
     await page.getByLabel("Email address").fill(uniqueEmail);
     await page.getByLabel(/^Password/i).fill("StrongPass123!");
     await page.getByRole("button", { name: "Create candidate account" }).click();
 
-    await page.waitForURL("**/candidate");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Kiran Patel");
-
-    // Sign out then attempt duplicate registration -> 409 error
-    await page.getByRole("button", { name: "User account menu" }).click();
-    await page.getByRole("menuitem", { name: /Sign out/i }).click();
+    // Unverified accounts cannot sign in: the user lands on login with a resend option.
     await page.waitForURL((u) => u.pathname === "/login");
+    await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Email address" })).toHaveValue(uniqueEmail);
+    await page.getByRole("button", { name: "Send the email again" }).click();
+    await expect(page.getByText("We sent the email again.")).toBeVisible();
+
+    // Signing in before verifying keeps the notice instead of a dead-end error.
+    await page.goto("/login");
+    await page.getByLabel("Email address").fill(uniqueEmail);
+    await page.getByLabel(/^Password/i).fill("StrongPass123!");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
+
+    // Duplicate registration -> 409 error
 
     await page.goto("/register");
     await page.getByLabel("Full name").fill("Kiran Duplicate");
+    await page.getByLabel("Mobile number").fill("9876543210");
     await page.getByLabel("Email address").fill(uniqueEmail);
     await page.getByLabel(/^Password/i).fill("StrongPass123!");
     await page.getByRole("button", { name: "Create candidate account" }).click();
@@ -86,7 +96,7 @@ test.describe("Authentication, recovery & role-based access control", () => {
     const guard = attachRuntimeGuard(page);
 
     await page.goto("/forgot-password");
-    await page.getByLabel("Email address").fill("ravi.solanki@demo.industryhires.local");
+    await page.getByLabel("Email address").fill("ravi.solanki@demo.vacenco.local");
     await page.getByRole("button", { name: "Send reset link" }).click();
     await expect(page.getByText(/password reset instructions have been sent/i)).toBeVisible();
 
@@ -119,7 +129,7 @@ test.describe("Authentication, recovery & role-based access control", () => {
     await page.goto("/admin");
     await page.waitForURL("**/org");
     await page.goto("/org/profile");
-    await expect(page.getByText(/Recruiter/i)).toBeVisible();
+    await expect(page.getByText(/You have Recruiter access/i)).toBeVisible();
     await expect(page.getByLabel("Organization name")).toBeDisabled();
 
     // Admin cannot open /org or /candidate

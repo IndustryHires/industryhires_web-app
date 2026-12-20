@@ -2,35 +2,35 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { FormError, PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
-import { Field, TextInput } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
+import { Notice } from "@/components/ui/page";
 import { resetPassword } from "@/lib/api/auth";
-import { ApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
 
 const schema = z
   .object({
-    password: z.string().min(8, "Password must be at least 8 characters."),
-    confirmPassword: z.string().min(1, "Please confirm your new password."),
+    password: z
+      .string()
+      .min(8, "Use at least 8 characters.")
+      .max(128, "Use 128 characters or fewer."),
+    confirmPassword: z.string().min(1, "Type the new password again."),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match.",
+    message: "The two passwords are not the same.",
   });
-
 type Values = z.infer<typeof schema>;
 
-function ResetPasswordInner() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token")?.trim() ?? "";
+export function ResetPasswordForm() {
+  const token = useSearchParams().get("token")?.trim() ?? "";
   const [done, setDone] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-
   const {
     register,
     handleSubmit,
@@ -39,51 +39,36 @@ function ResetPasswordInner() {
 
   if (!token) {
     return (
-      <div
-        role="alert"
-        className="rounded-xl border border-danger/30 bg-danger-soft/60 p-5"
-      >
-        <div className="flex items-start gap-3">
-          <WarningCircle
-            size={20}
-            weight="fill"
-            className="mt-0.5 shrink-0 text-danger"
-            aria-hidden="true"
-          />
-          <div>
-            <h2 className="text-sm font-semibold text-text">Missing reset token</h2>
-            <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-              This password reset link is incomplete or expired. Please request a fresh link.
-            </p>
-            <Button asChild size="sm" variant="secondary" className="mt-4">
-              <Link href="/forgot-password">Request new link</Link>
+      <div role="alert">
+        <Notice
+          tone="danger"
+          title="Missing reset token"
+          action={
+            <Button asChild>
+              <Link href="/forgot-password">Get a new link</Link>
             </Button>
-          </div>
-        </div>
+          }
+        >
+          Part of the link is missing. Open it again from the email, or ask for a new one.
+        </Notice>
       </div>
     );
   }
 
   if (done) {
     return (
-      <div className="rounded-xl border border-trust/30 bg-trust-soft/60 p-5">
-        <div className="flex items-start gap-3">
-          <CheckCircle
-            size={20}
-            weight="fill"
-            className="mt-0.5 shrink-0 text-trust"
-            aria-hidden="true"
-          />
-          <div>
-            <h2 className="text-sm font-semibold text-text">Password updated</h2>
-            <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-              Your password has been reset and existing sessions were revoked. Sign in with your new password.
-            </p>
-            <Button asChild size="sm" className="mt-4">
-              <Link href="/login">Continue to sign in</Link>
+      <div role="status">
+        <Notice
+          tone="trust"
+          title="Your password is changed"
+          action={
+            <Button asChild>
+              <Link href="/login">Sign in</Link>
             </Button>
-          </div>
-        </div>
+          }
+        >
+          We signed you out on every device. Sign in with the new password.
+        </Notice>
       </div>
     );
   }
@@ -94,72 +79,43 @@ function ResetPasswordInner() {
       await resetPassword(token, values.password);
       setDone(true);
     } catch (err) {
-      setServerError(
-        err instanceof ApiError
-          ? err.message
-          : "This reset link may have expired. Request a new one.",
-      );
+      setServerError(errorText(err, "This link may have expired. Ask for a new one."));
     }
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-      {serverError && (
-        <div
-          role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
-        >
-          {serverError}
-        </div>
-      )}
-
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      <FormError message={serverError} />
       <Field
         label="New password"
         htmlFor="reset-password"
-        hint="Minimum 8 characters."
+        hint="At least 8 characters."
         error={errors.password?.message}
         required
       >
-        <TextInput
+        <PasswordInput
           id="reset-password"
-          type="password"
           autoComplete="new-password"
           aria-invalid={Boolean(errors.password)}
           {...register("password")}
         />
       </Field>
-
       <Field
-        label="Confirm new password"
+        label="New password again"
         htmlFor="reset-confirm"
         error={errors.confirmPassword?.message}
         required
       >
-        <TextInput
+        <PasswordInput
           id="reset-confirm"
-          type="password"
           autoComplete="new-password"
           aria-invalid={Boolean(errors.confirmPassword)}
           {...register("confirmPassword")}
         />
       </Field>
-
       <Button type="submit" loading={isSubmitting} className="w-full" size="lg">
-        Update password
+        Save new password
       </Button>
     </form>
-  );
-}
-
-export default function ResetPasswordPage() {
-  return (
-    <AuthShell
-      title="Set a new password"
-      subtitle="Choose a strong password for your IndustryHires account."
-    >
-      <Suspense fallback={<div className="h-44 animate-pulse rounded-lg bg-subtle" />}>
-        <ResetPasswordInner />
-      </Suspense>
-    </AuthShell>
   );
 }

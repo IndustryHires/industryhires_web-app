@@ -12,7 +12,9 @@ export function jobExperienceLabel(job: PublicJob) {
 }
 
 export function jobLocationLabel(job: PublicJob) {
-  return job.location?.name ? `${job.location.name}, Gujarat` : "Gujarat Industrial Belt";
+  const loc = job.location;
+  if (!loc?.name) return "Location not given";
+  return [loc.name, loc.state, loc.country].filter(Boolean).join(", ");
 }
 
 export function formatInrAmount(amount: number) {

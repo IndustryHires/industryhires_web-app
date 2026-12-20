@@ -1,33 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Instrument_Serif, Manrope } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { PwaRegister } from "@/components/pwa-register";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-display",
+/** The width axis gives condensed headlines and normal body text from one file. */
+const anek = Anek_Latin({
+  variable: "--font-anek",
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const manrope = Manrope({
-  variable: "--font-body",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  axes: ["wdth"],
   display: "swap",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#23272a",
+  themeColor: "#eceef0",
 };
 
 export const metadata: Metadata = {
@@ -47,24 +34,20 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary" },
   title: {
-    default: "IndustryHires — Screened industrial hiring for Gujarat",
-    template: "%s · IndustryHires",
+    default: "Vacenco: checked plant jobs worldwide",
+    template: "%s · Vacenco",
   },
   description:
-    "Industrial recruitment ledger for Gujarat’s chemical and manufacturing belts — Ankleshwar, Panoli, Jhagadia, and Dahej. Verified employers, consent-gated applications, and admin-released shortlists.",
+    "Chemical and manufacturing plant jobs around the world. Every employer is checked, every job is reviewed, and your resume is only shared if you are shortlisted.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      data-theme="light"
-      className={`${instrumentSerif.variable} ${manrope.variable} ${ibmPlexMono.variable} h-full antialiased`}
-    >
+    <html lang="en" data-theme="light" className={`${anek.variable} h-full antialiased`}>
       <body className="relative flex min-h-full flex-col bg-canvas font-sans text-text">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-cta focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-cta-fg focus:shadow-elevated"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-cta focus:px-5 focus:py-3 focus:font-bold focus:text-cta-fg"
         >
           Skip to main content
         </a>

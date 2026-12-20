@@ -1,49 +1,66 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Dialog, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, TextArea } from "@/components/ui/field";
+import { FilterPills, PageHeader } from "@/components/ui/page";
 import { PaginationBar } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-panel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   listDeletionRequests,
   reviewDeletionRequest,
   type AdminDeletionRequest,
 } from "@/lib/api/admin";
-import { ApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/jobs-format";
+import { accountRoleLabel } from "@/lib/labels";
 
 const PAGE_LIMIT = 20;
+const VIEWS = [
+  { value: "PENDING", label: "Waiting for review" },
+  { value: "APPROVED", label: "Approved, not deleted yet" },
+  { value: "COMPLETED", label: "Deleted" },
+  { value: "REJECTED", label: "Refused" },
+  { value: "ALL", label: "All" },
+];
 
 type Decision = "APPROVED" | "REJECTED" | "COMPLETED";
 
-const DECISION_COPY: Record<Decision, { title: string; description: string; confirm: string }> = {
+const DECISIONS: Record<
+  Decision,
+  { title: string; description: string; confirm: string; done: string }
+> = {
   APPROVED: {
-    title: "Approve deletion request",
-    description: "Marks the request as approved. The account stays intact until you complete it.",
+    title: "Approve this request?",
+    description: "Nothing is deleted yet. You delete the account in the next step.",
     confirm: "Approve",
+    done: "Request approved.",
   },
   REJECTED: {
-    title: "Reject deletion request",
-    description: "Closes the request without deleting anything. This cannot be undone.",
-    confirm: "Reject",
+    title: "Refuse this request?",
+    description: "The account stays as it is. You cannot change this answer later.",
+    confirm: "Refuse",
+    done: "Request refused.",
   },
   COMPLETED: {
-    title: "Complete deletion",
+    title: "Delete this account?",
     description:
-      "Disables the account, anonymizes the email, clears the phone number, and revokes all sessions. This cannot be undone.",
-    confirm: "Complete deletion",
+      "This removes the email and phone number, signs the person out and closes the account. You cannot undo it.",
+    confirm: "Delete account",
+    done: "Account deleted.",
   },
 };
 
-function requesterLabel(r: AdminDeletionRequest) {
-  return r.user?.candidateProfile?.fullName ?? r.user?.email ?? "Unknown user";
+const STATUS_WORDS: Record<string, string> = { COMPLETED: "Deleted", REJECTED: "Refused" };
+
+function nameOf(r: AdminDeletionRequest) {
+  return r.user?.candidateProfile?.fullName ?? r.user?.email ?? "Unknown account";
 }
 
 export default function AdminDeletionRequestsPage() {
@@ -64,224 +81,179 @@ export default function AdminDeletionRequestsPage() {
     queryFn: ({ signal }) => listDeletionRequests(qs.toString(), signal),
   });
 
-  const mutation = useMutation({
-    mutationFn: ({
-      request,
-      decision,
-    }: {
-      request: AdminDeletionRequest;
-      decision: Decision;
-    }) => reviewDeletionRequest(request.id, decision, notes.trim() || undefined),
-    onSuccess: (_, vars) => {
+  const decide = useMutation({
+    mutationFn: ({ request, decision }: { request: AdminDeletionRequest; decision: Decision }) =>
+      reviewDeletionRequest(request.id, decision, notes.trim() || undefined),
+    onSuccess: (_, { decision }) => {
       setTarget(null);
-      setNotes("");
       queryClient.invalidateQueries({ queryKey: ["admin", "deletion-requests"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "candidates"] });
-      toast.success(`Request ${vars.decision.toLowerCase()}.`);
+      toast.success(DECISIONS[decision].done);
     },
-    onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : "Could not process request.");
-    },
+    onError: (err) => toast.error(errorText(err, "Could not save your answer.")),
   });
 
   const rows = query.data?.data ?? [];
   const total = query.data?.meta?.total ?? rows.length;
 
-  function open(request: AdminDeletionRequest, decision: Decision) {
+  function ask(request: AdminDeletionRequest, decision: Decision) {
     setNotes("");
     setTarget({ request, decision });
   }
 
-  function actions(r: AdminDeletionRequest) {
-    if (r.status === "PENDING") {
-      return (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" size="sm" variant="secondary" onClick={() => open(r, "APPROVED")}>
-            Approve
-          </Button>
-          <Button type="button" size="sm" variant="danger" onClick={() => open(r, "REJECTED")}>
-            Reject
-          </Button>
-        </div>
-      );
-    }
-    if (r.status === "APPROVED") {
-      return (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" size="sm" variant="primary" onClick={() => open(r, "COMPLETED")}>
-            Complete deletion
-          </Button>
-          <Button type="button" size="sm" variant="danger" onClick={() => open(r, "REJECTED")}>
-            Reject
-          </Button>
-        </div>
-      );
-    }
-    return <span className="text-xs text-muted-fg">Finalized</span>;
+  function person(r: AdminDeletionRequest) {
+    const profile = r.user?.candidateProfile;
+    return (
+      <>
+        {profile ? (
+          <Link
+            href={`/admin/candidates/${profile.id}`}
+            className="text-base font-bold underline-offset-4 hover:underline"
+          >
+            {profile.fullName}
+          </Link>
+        ) : (
+          <p className="text-base font-bold break-all">{nameOf(r)}</p>
+        )}
+        {profile && <p className="break-all text-muted-fg">{r.user?.email}</p>}
+        <p className="text-muted-fg">{accountRoleLabel(r.user?.role)}</p>
+      </>
+    );
   }
 
-  const copy = target ? DECISION_COPY[target.decision] : null;
+  function answer(r: AdminDeletionRequest) {
+    return (
+      <div className="space-y-1">
+        <StatusBadge status={r.status} label={STATUS_WORDS[r.status]} />
+        {r.processedAt && (
+          <p data-visual-mask className="text-muted-fg">
+            {formatDateTime(r.processedAt)}
+          </p>
+        )}
+        {r.reviewNotes && <p className="whitespace-pre-line">{r.reviewNotes}</p>}
+      </div>
+    );
+  }
+
+  function actions(r: AdminDeletionRequest) {
+    if (r.status !== "PENDING" && r.status !== "APPROVED") return null;
+    return (
+      <div className="flex flex-wrap gap-2 lg:justify-end">
+        {r.status === "PENDING" ? (
+          <Button type="button" size="sm" onClick={() => ask(r, "APPROVED")}>
+            Approve
+          </Button>
+        ) : (
+          <Button type="button" size="sm" variant="danger" onClick={() => ask(r, "COMPLETED")}>
+            Delete account
+          </Button>
+        )}
+        <Button type="button" size="sm" variant="secondary" onClick={() => ask(r, "REJECTED")}>
+          Refuse
+        </Button>
+      </div>
+    );
+  }
+
+  const copy = target && DECISIONS[target.decision];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-          Deletion Requests
-        </h1>
-        <p className="mt-1 text-sm text-muted-fg">
-          Review account deletion requests. Approve first, then complete to anonymize and disable the account.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Account deletion"
+        description="People who asked us to delete their account. Approve the request first, then delete."
+      />
 
-      <Tabs
+      <FilterPills
+        label="Show requests"
+        options={VIEWS}
         value={status}
-        onValueChange={(v) => {
-          setStatus(v);
+        onChange={(value) => {
+          setStatus(value);
           setPage(1);
         }}
-      >
-        <TabsList>
-          <TabsTrigger value="PENDING">Pending</TabsTrigger>
-          <TabsTrigger value="APPROVED">Approved</TabsTrigger>
-          <TabsTrigger value="COMPLETED">Completed</TabsTrigger>
-          <TabsTrigger value="REJECTED">Rejected</TabsTrigger>
-          <TabsTrigger value="ALL">All</TabsTrigger>
-        </TabsList>
+      />
 
-        <TabsContent value={status} className="mt-6">
-          {query.isLoading ? (
-            <TableSkeleton rows={5} cols={5} />
-          ) : query.isError ? (
-            <ErrorPanel
-              message="Could not load deletion requests."
-              onRetry={() => query.refetch()}
-            />
-          ) : rows.length === 0 ? (
-            <EmptyPanel
-              title="No deletion requests"
-              body="No requests match this status."
-            />
-          ) : (
-            <>
-              <DataTable
-                caption="Account deletion requests"
-                rows={rows}
-                rowKey={(r) => r.id}
-                columns={[
-                  {
-                    key: "user",
-                    header: "Requester",
-                    render: (r) => (
-                      <div>
-                        <p className="font-semibold text-text">{requesterLabel(r)}</p>
-                        <p className="text-xs text-muted-fg">
-                          {r.user?.email ?? ""}
-                          {r.user?.role ? ` · ${r.user.role.replace(/_/g, " ").toLowerCase()}` : ""}
-                        </p>
-                      </div>
-                    ),
-                  },
-                  {
-                    key: "reason",
-                    header: "Reason",
-                    render: (r) => (
-                      <div className="max-w-xs text-xs text-text-secondary">
-                        <p className="whitespace-pre-line">{r.reason || "—"}</p>
-                        {r.reviewNotes && (
-                          <p className="mt-1 text-muted-fg">Review: {r.reviewNotes}</p>
-                        )}
-                      </div>
-                    ),
-                  },
-                  {
-                    key: "status",
-                    header: "Status",
-                    render: (r) => <StatusBadge status={r.status} />,
-                  },
-                  {
-                    key: "date",
-                    header: "Requested",
-                    render: (r) => (
-                      <time data-visual-mask className="text-xs text-muted-fg tabular-nums">
-                        {formatDateTime(r.createdAt)}
-                      </time>
-                    ),
-                  },
-                  {
-                    key: "action",
-                    header: "Action",
-                    align: "right",
-                    render: actions,
-                  },
-                ]}
-                mobileCard={(r) => (
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-text">{requesterLabel(r)}</p>
-                        <p className="text-xs text-muted-fg">{r.user?.email}</p>
-                      </div>
-                      <StatusBadge status={r.status} />
-                    </div>
-                    {r.reason && (
-                      <p className="text-xs text-text-secondary">{r.reason}</p>
-                    )}
-                    <div className="border-t border-border pt-2.5">{actions(r)}</div>
-                  </div>
-                )}
-              />
-              <PaginationBar
-                page={page}
-                limit={PAGE_LIMIT}
-                total={total}
-                onPageChange={setPage}
-              />
-            </>
-          )}
-        </TabsContent>
-      </Tabs>
-
-      <Dialog open={Boolean(target)} onOpenChange={(o) => !o && setTarget(null)}>
-        <DialogContent className="max-w-md">
-          {target && copy && (
-            <>
-              <DialogHeader
-                title={copy.title}
-                description={`${copy.description} Requester: ${requesterLabel(target.request)}.`}
-              />
-              <div className="mt-4">
-                <Field label="Review notes" htmlFor="deletion-notes" hint="Recorded in the audit log.">
-                  <TextArea
-                    id="deletion-notes"
-                    rows={3}
-                    maxLength={2000}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                  />
-                </Field>
+      {query.isLoading ? (
+        <TableSkeleton rows={5} cols={5} />
+      ) : query.isError ? (
+        <ErrorPanel
+          title="Could not load requests"
+          message="Check your connection and try again."
+          onRetry={() => query.refetch()}
+        />
+      ) : rows.length === 0 ? (
+        <EmptyPanel
+          title={status === "PENDING" ? "No requests waiting" : "No requests here"}
+          body={status === "PENDING" ? "Every request has been answered." : "Try another choice."}
+        />
+      ) : (
+        <>
+          <DataTable
+            caption="Account deletion requests"
+            rows={rows}
+            rowKey={(r) => r.id}
+            columns={[
+              { key: "user", header: "Account", render: person },
+              {
+                key: "reason",
+                header: "Their reason",
+                className: "max-w-80",
+                render: (r) => (
+                  <p className="whitespace-pre-line">{r.reason || "They did not give one."}</p>
+                ),
+              },
+              {
+                key: "date",
+                header: "Asked on",
+                className: "whitespace-nowrap",
+                render: (r) => <span data-visual-mask>{formatDateTime(r.createdAt)}</span>,
+              },
+              { key: "status", header: "Our answer", className: "max-w-72", render: answer },
+              { key: "action", header: "Actions", align: "right", render: actions },
+            ]}
+            mobileCard={(r) => (
+              <div className="space-y-3 text-sm">
+                <div>{person(r)}</div>
+                <p className="whitespace-pre-line">{r.reason || "They did not give a reason."}</p>
+                <p data-visual-mask className="text-muted-fg">
+                  Asked {formatDateTime(r.createdAt)}
+                </p>
+                {answer(r)}
+                {actions(r)}
               </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={mutation.isPending}
-                  onClick={() => setTarget(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  variant={target.decision === "APPROVED" ? "primary" : "danger"}
-                  loading={mutation.isPending}
-                  onClick={() => mutation.mutate(target)}
-                >
-                  {copy.confirm}
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+            )}
+          />
+          <PaginationBar page={page} limit={PAGE_LIMIT} total={total} onPageChange={setPage} />
+        </>
+      )}
+
+      {target && copy && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setTarget(null)}
+          destructive={target.decision === "COMPLETED"}
+          title={copy.title}
+          description={`${nameOf(target.request)}. ${copy.description}`}
+          confirmLabel={copy.confirm}
+          loading={decide.isPending}
+          onConfirm={() => decide.mutate(target)}
+        >
+          <Field
+            label="Review notes"
+            htmlFor="deletion-notes"
+            hint="Kept in the audit log for our team."
+          >
+            <TextArea
+              id="deletion-notes"
+              rows={3}
+              maxLength={2000}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </Field>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

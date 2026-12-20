@@ -28,6 +28,9 @@ export type CandidateProfileDto = {
   expectedSalaryMax?: number | null;
   noticePeriodDays?: number | null;
   jobSearchStatus?: JobSearchStatus | null;
+  /** Set when our team has checked the profile. */
+  profileVerifiedAt?: string | null;
+  updatedAt?: string;
   profilePhotoKey?: string | null;
   /** Short-lived signed GET URL for the profile photo. */
   profilePhotoUrl?: string | null;
@@ -98,9 +101,7 @@ export async function getMyCandidatePreferences(signal?: AbortSignal) {
   });
 }
 
-export async function updateMyCandidatePreferences(
-  body: Partial<CandidatePreferencesDto>,
-) {
+export async function updateMyCandidatePreferences(body: Partial<CandidatePreferencesDto>) {
   return apiData<CandidatePreferencesDto>("/candidates/me/preferences", {
     method: "PATCH",
     auth: true,

@@ -9,6 +9,7 @@ export type DataColumn<T> = {
   render: (row: T) => ReactNode;
 };
 
+/** A table on large screens, a list of cards on smaller ones. */
 export function DataTable<T>({
   rows,
   rowKey,
@@ -26,60 +27,50 @@ export function DataTable<T>({
 }) {
   return (
     <div className={cn("w-full", className)}>
-      {/* Desktop Table (lg+) */}
-      <div className="hidden overflow-hidden rounded-xl border border-border bg-surface shadow-card lg:block">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            {caption && <caption className="sr-only">{caption}</caption>}
-            <thead>
-              <tr className="border-b border-border bg-subtle/70">
+      <div className="panel hidden overflow-x-auto px-3 pb-3 lg:block">
+        <table className="w-full border-collapse text-left text-sm">
+          {caption && <caption className="sr-only">{caption}</caption>}
+          <thead>
+            <tr>
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  scope="col"
+                  className={cn(
+                    "px-3.5 pb-3 pt-5 font-medium whitespace-nowrap text-muted-fg",
+                    col.align === "right" && "text-right",
+                    col.className,
+                  )}
+                >
+                  {col.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={rowKey(row)} className="border-t border-border hover:bg-subtle">
                 {columns.map((col) => (
-                  <th
+                  <td
                     key={col.key}
-                    scope="col"
                     className={cn(
-                      "px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-fg",
+                      "px-3.5 py-4 align-top",
                       col.align === "right" && "text-right",
                       col.className,
                     )}
                   >
-                    {col.header}
-                  </th>
+                    {col.render(row)}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((row) => (
-                <tr
-                  key={rowKey(row)}
-                  className="transition-colors hover:bg-subtle/50"
-                >
-                  {columns.map((col) => (
-                    <td
-                      key={col.key}
-                      className={cn(
-                        "px-4 py-3.5 align-middle text-text",
-                        col.align === "right" && "text-right",
-                        col.className,
-                      )}
-                    >
-                      {col.render(row)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      {/* Mobile & Tablet Card List (< lg) */}
-      <ul className="space-y-3 lg:hidden">
+      <ul className="grid gap-2 md:grid-cols-2 lg:hidden">
         {rows.map((row) => (
-          <li
-            key={rowKey(row)}
-            className="rounded-xl border border-border bg-surface p-4 shadow-card"
-          >
+          <li key={rowKey(row)} className="panel min-w-0 p-5">
             {mobileCard(row)}
           </li>
         ))}

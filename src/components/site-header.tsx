@@ -16,7 +16,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { boardClass } from "@/lib/board";
 import { cn } from "@/lib/cn";
 
 const EMPLOYER_PATHS = ["/employers", "/companies", "/agencies"];
@@ -34,16 +33,14 @@ const menuLinks = [
   { href: "/contact", label: "Contact us" },
 ];
 
-const yellowButton =
-  "inline-flex min-h-11 items-center justify-center rounded-md bg-(--safety-yellow) px-4 text-base font-bold text-(--ink) transition-colors hover:bg-white active:translate-y-px";
-
 const inkButton =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-(--ink) px-5 text-base font-bold text-white transition-colors hover:bg-(--safety-yellow) hover:text-(--ink) active:translate-y-px";
 
-const menuPrimary =
-  "inline-flex min-h-12 items-center justify-center rounded-md bg-(--sign-blue) text-lg font-bold text-white";
+const quiet = "transition-colors hover:bg-black/8";
+
+const menuPrimary = `${inkButton} min-h-13 text-lg`;
 const menuSecondary =
-  "inline-flex min-h-12 items-center justify-center rounded-md border-2 border-(--ink) text-lg font-bold text-(--ink)";
+  "inline-flex min-h-13 items-center justify-center rounded-full bg-(--bg-canvas) text-lg font-bold transition-colors hover:bg-(--btn-quiet-hover)";
 
 function isActive(pathname: string, href: string) {
   if (href === "/employers") return EMPLOYER_PATHS.includes(pathname);
@@ -51,11 +48,11 @@ function isActive(pathname: string, href: string) {
 }
 
 /** Slides the header away while scrolling down and brings it back on the way up. */
-function useHideOnScroll(enabled: boolean) {
+function useHideOnScroll() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = ref.current;
-    if (!enabled || !header) return;
+    if (!header) return;
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
@@ -68,22 +65,18 @@ function useHideOnScroll(enabled: boolean) {
       window.removeEventListener("scroll", onScroll);
       header.removeAttribute("data-hidden");
     };
-  }, [enabled]);
+  }, []);
   return ref;
 }
 
-/** tone="light" is the homepage: no colour bar, and it hides while scrolling down. */
-export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
+export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, ready, homePath, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const signedIn = ready && user;
   const closeMenu = () => setMobileOpen(false);
-  const light = tone === "light";
-  const header = useHideOnScroll(light);
-  const primaryButton = light ? inkButton : yellowButton;
-  const quiet = light ? "text-(--ink) hover:bg-black/8" : "text-white hover:bg-(--sign-blue-dark)";
+  const header = useHideOnScroll();
 
   async function handleLogout() {
     await logout();
@@ -94,22 +87,12 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
   return (
     <header
       ref={header}
-      className={cn(
-        "sticky top-0 z-40",
-        light
-          ? "bg-(--grid-bg) text-(--ink) transition-transform duration-300 ease-out focus-within:translate-y-0! data-hidden:-translate-y-full"
-          : "on-dark bg-(--sign-blue) text-white",
-      )}
+      className="sticky top-0 z-40 bg-(--grid-bg) transition-transform duration-300 ease-out focus-within:translate-y-0! data-hidden:-translate-y-full"
     >
-      <div
-        className={cn(
-          "mx-auto flex h-16 items-stretch justify-between gap-2 px-4 max-[379px]:px-3 sm:gap-4 sm:px-6 lg:h-18",
-          light ? "max-w-[1920px] lg:px-7" : "max-w-[1280px] lg:px-8",
-        )}
-      >
-        <div className="flex items-stretch gap-8">
-          <SiteLogo ink={light} />
-          <nav aria-label="Primary navigation" className="hidden items-stretch md:flex">
+      <div className="mx-auto flex h-16 max-w-[1920px] items-center justify-between gap-2 px-4 max-[379px]:px-3 sm:gap-4 sm:px-6 lg:h-18 lg:px-7">
+        <div className="flex items-center gap-6">
+          <SiteLogo ink />
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
             {mainLinks.map((item) => {
               const active = isActive(pathname, item.href);
               return (
@@ -118,11 +101,8 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "board-tab flex items-center px-5 text-lg font-bold transition-colors",
-                    // The current section is a white tab that joins the page below it.
-                    active
-                      ? "mt-2.5 bg-white pb-2.5 text-(--sign-blue)"
-                      : quiet,
+                    "flex min-h-11 items-center rounded-full px-4.5 text-lg font-bold",
+                    active ? "bg-white" : quiet,
                   )}
                 >
                   {item.label}
@@ -136,8 +116,8 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
           <div className="hidden items-center gap-2 md:flex">
             {signedIn ? (
               <>
-                <NotificationBell panelClassName={boardClass} />
-                <Link href={homePath} className={primaryButton}>
+                <NotificationBell />
+                <Link href={homePath} className={inkButton}>
                   My dashboard
                 </Link>
                 <DropdownMenu>
@@ -147,7 +127,7 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
                       data-testid="user-menu-trigger"
                       aria-label={`User account menu: ${user.email}`}
                       className={cn(
-                        "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-current/60 px-3 text-base font-medium transition-colors",
+                        "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-base font-medium",
                         quiet,
                       )}
                     >
@@ -155,7 +135,7 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
                       <span className="max-w-[140px] truncate">{user.email}</span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className={boardClass}>
+                  <DropdownMenuContent align="end">
                     <p className="max-w-[260px] truncate px-2.5 py-2 text-base font-bold">
                       {user.email}
                     </p>
@@ -178,13 +158,13 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
                 <Link
                   href="/login"
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-full px-4 text-base font-bold transition-colors",
+                    "inline-flex min-h-11 items-center rounded-full px-4 text-base font-bold",
                     quiet,
                   )}
                 >
                   Log in
                 </Link>
-                <Link href="/register" className={primaryButton}>
+                <Link href="/register" className={inkButton}>
                   Register
                 </Link>
               </>
@@ -192,7 +172,7 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
-            <Link href="/jobs" className={cn(primaryButton, "px-3! whitespace-nowrap")}>
+            <Link href="/jobs" className={cn(inkButton, "px-4 whitespace-nowrap")}>
               Find jobs
             </Link>
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -200,23 +180,20 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
                 <button
                   type="button"
                   aria-label="Open navigation menu"
-                  className={cn(
-                    "inline-flex min-h-11 cursor-pointer items-center border border-current/70 px-3 text-base font-bold active:translate-y-px",
-                    light ? "rounded-full" : "rounded-md",
-                  )}
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-white px-4 text-base font-bold active:translate-y-px"
                 >
                   Menu
                 </button>
               </SheetTrigger>
-              <SheetContent side="right" className={boardClass}>
-                <div className="on-dark flex items-center justify-between gap-4 bg-(--sign-blue) px-5 py-3 text-white">
+              <SheetContent side="right">
+                <div className="flex items-center justify-between gap-4 px-5 py-3">
                   <div>
-                    <SheetTitle className="font-display text-2xl leading-tight">Menu</SheetTitle>
-                    <SheetDescription className="text-base leading-tight">
-                      IndustryHires Gujarat
+                    <SheetTitle className="display text-2xl">Menu</SheetTitle>
+                    <SheetDescription className="text-sm text-muted-fg">
+                      Plant jobs worldwide
                     </SheetDescription>
                   </div>
-                  <SheetClose className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-white/70 px-3 text-base font-bold active:translate-y-px">
+                  <SheetClose className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-(--bg-canvas) px-4 text-base font-bold active:translate-y-px">
                     Close
                   </SheetClose>
                 </div>
@@ -234,8 +211,9 @@ export function SiteHeader({ tone = "sign" }: { tone?: "sign" | "light" }) {
                             onClick={closeMenu}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                              "font-display flex min-h-14 items-center px-2 text-2xl",
-                              active && "bg-(--safety-yellow)",
+                              "display flex min-h-15 items-center text-3xl",
+                              active &&
+                                "underline decoration-(--safety-yellow) decoration-4 underline-offset-8",
                             )}
                           >
                             {item.label}

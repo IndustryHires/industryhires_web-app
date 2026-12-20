@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, DownloadSimple, FilePdf, ShieldCheck } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, TextArea } from "@/components/ui/field";
+import { Facts, Notice, PageHeader, Panel, Tags } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
 import {
@@ -17,22 +18,12 @@ import {
   setCandidateDisabled,
   setCandidateVerified,
 } from "@/lib/api/admin";
-import { ApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
 import { getResumeDownloadUrl } from "@/lib/api/resumes";
-import { formatBytes, formatDateTime, formatInrAmount } from "@/lib/jobs-format";
-
-function Detail({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div className="rounded-lg border border-border bg-canvas px-3.5 py-2.5">
-      <dt className="text-[11px] font-medium text-muted-fg">{label}</dt>
-      <dd className="mt-0.5 break-words text-xs font-medium text-text">
-        {value || "—"}
-      </dd>
-    </div>
-  );
-}
-
-const inr = (n?: number | null) => (n != null ? formatInrAmount(n) : null);
+import { getTaxonomies } from "@/lib/api/taxonomy";
+import { formatBytes, formatDateTime } from "@/lib/jobs-format";
+import { noticeLabel, payRange, rupees, yearsLabel } from "@/lib/labels";
+import { employmentStatusLabel, jobSearchStatusLabel } from "@/lib/profile-options";
 
 export default function AdminCandidateDetailPage() {
   const params = useParams<{ id: string }>();
@@ -47,6 +38,11 @@ export default function AdminCandidateDetailPage() {
     enabled: Boolean(id),
   });
 
+  const taxonomies = useQuery({
+    queryKey: ["taxonomies"],
+    queryFn: ({ signal }) => getTaxonomies(signal),
+  }).data;
+
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["admin", "candidate", id] });
     queryClient.invalidateQueries({ queryKey: ["admin", "candidates"] });
@@ -57,12 +53,10 @@ export default function AdminCandidateDetailPage() {
     mutationFn: (verified: boolean) => setCandidateVerified(id, verified),
     onSuccess: (_, verified) => {
       invalidate();
-      toast.success(verified ? "Profile verified." : "Verification removed.");
+      toast.success(verified ? "Profile marked as checked." : "Profile check removed.");
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not update verification.",
-      );
+      toast.error(errorText(err, "Could not change the profile check."));
     },
   });
 
@@ -73,12 +67,10 @@ export default function AdminCandidateDetailPage() {
       setStatusOpen(false);
       setReason("");
       invalidate();
-      toast.success(disabled ? "Candidate deactivated." : "Candidate reactivated.");
+      toast.success(disabled ? "Account turned off." : "Account turned on.");
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not update account status.",
-      );
+      toast.error(errorText(err, "Could not update account status."));
     },
   });
 
@@ -86,12 +78,10 @@ export default function AdminCandidateDetailPage() {
     mutationFn: (resumeId: string) => forceApproveResume(resumeId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "candidate", id] });
-      toast.success("Resume force-approved.");
+      toast.success("Resume approved.");
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not force-approve resume.",
-      );
+      toast.error(errorText(err, "Could not approve the resume."));
     },
   });
 
@@ -100,9 +90,7 @@ export default function AdminCandidateDetailPage() {
       const { url } = await getResumeDownloadUrl(resumeId);
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not generate resume link.",
-      );
+      toast.error(errorText(err, "Could not open the resume."));
     }
   }
 
@@ -110,7 +98,8 @@ export default function AdminCandidateDetailPage() {
   if (query.isError || !query.data) {
     return (
       <ErrorPanel
-        message="Unable to load candidate profile."
+        title="Could not open this candidate"
+        message="They may have been removed, or your connection dropped."
         onRetry={() => query.refetch()}
       />
     );
@@ -119,185 +108,196 @@ export default function AdminCandidateDetailPage() {
   const c = query.data;
   const isDisabled = c.user?.status === "DISABLED";
   const isVerified = Boolean(c.profileVerifiedAt);
-  const expectedSalary =
-    c.expectedSalaryMin != null || c.expectedSalaryMax != null
-      ? `${inr(c.expectedSalaryMin) ?? "—"} – ${inr(c.expectedSalaryMax) ?? "—"}`
-      : null;
+  const places = (taxonomies?.locations ?? [])
+    .filter((l) => c.preferredLocationIds?.includes(l.id))
+    .map((l) => l.name);
+  const samePhone = c.duplicateHints?.samePhoneCandidateIds ?? [];
 
   return (
-    <div className="space-y-6">
-      <Link
-        href="/admin/candidates"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-fg transition-colors hover:text-accent"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        Back to Candidates
-      </Link>
-
-      <section className="rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display text-3xl leading-tight text-text">
-                {c.fullName}
-              </h1>
-              <StatusBadge status={c.user?.status ?? "ACTIVE"} />
-              {isVerified && <StatusBadge status="VERIFIED" />}
-            </div>
-            <p className="mt-1.5 text-sm text-text-secondary">
-              {c.designation ?? "Designation N/A"}
-              {c.currentCompany ? ` · ${c.currentCompany}` : ""}
-            </p>
+    <div className="space-y-3">
+      <BackLink href="/admin/candidates">All candidates</BackLink>
+      <PageHeader
+        title={c.fullName}
+        description={[c.designation, c.currentCompany && `at ${c.currentCompany}`]
+          .filter(Boolean)
+          .join(" ")}
+        badge={
+          <>
+            <StatusBadge status={c.user?.status ?? "ACTIVE"} />
             {c.profileVerifiedAt && (
-              <p
-                data-visual-mask
-                className="mt-1 font-mono-code text-[11px] text-muted-fg"
-              >
-                Verified {formatDateTime(c.profileVerifiedAt)}
-              </p>
+              <span data-visual-mask className="text-sm text-text-secondary">
+                Profile checked {formatDateTime(c.profileVerifiedAt)}
+              </span>
             )}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
+          </>
+        }
+        actions={
+          <>
             <Button
               type="button"
               variant={isVerified ? "secondary" : "primary"}
               loading={verifyMutation.isPending}
               onClick={() => verifyMutation.mutate(!isVerified)}
             >
-              <ShieldCheck size={15} aria-hidden="true" />
-              {isVerified ? "Remove verification" : "Verify profile"}
+              {isVerified ? "Remove profile check" : "Mark profile as checked"}
             </Button>
-            <Button
-              type="button"
-              variant={isDisabled ? "secondary" : "danger"}
-              onClick={() => setStatusOpen(true)}
-            >
-              {isDisabled ? "Activate account" : "Deactivate account"}
+            <Button type="button" variant="ghost" onClick={() => setStatusOpen(true)}>
+              {isDisabled ? "Turn account on" : "Turn account off"}
             </Button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        <dl className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Detail label="Email" value={c.user?.email} />
-          <Detail label="Phone" value={c.user?.phone} />
-          <Detail
-            label="Email verified"
-            value={c.user?.emailVerifiedAt ? formatDateTime(c.user.emailVerifiedAt) : "No"}
-          />
-          <Detail label="Current city" value={c.currentCity} />
-          <Detail label="Department" value={c.department?.name} />
-          <Detail label="Qualification" value={c.qualification?.name} />
-          <Detail label="Specialization" value={c.specialization} />
-          <Detail
-            label="Experience (total / industrial)"
-            value={`${c.totalExperienceYears ?? "—"} / ${c.industrialExperienceYears ?? "—"} yrs`}
-          />
-          <Detail label="Notice period" value={c.noticePeriodDays != null ? `${c.noticePeriodDays} days` : null} />
-          <Detail label="Current salary" value={inr(c.currentSalary)} />
-          <Detail label="Expected salary" value={expectedSalary} />
-          <Detail label="Job search status" value={c.jobSearchStatus?.replace(/_/g, " ").toLowerCase()} />
-          <Detail label="Employment status" value={c.currentEmploymentStatus} />
-          <Detail label="Registered" value={formatDateTime(c.createdAt)} />
-        </dl>
-
-        {c.skills && c.skills.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5 border-t border-border pt-4">
-            {c.skills.map((s) => (
-              <span
-                key={s.skill?.id ?? s.skill?.name}
-                className="rounded-full border border-border bg-subtle px-2.5 py-0.5 text-xs text-text-secondary"
-              >
-                {s.skill?.name}
-              </span>
+      {samePhone.length > 0 && (
+        <Notice tone="warn" title="Another account has the same phone number">
+          <ul className="flex flex-wrap gap-x-4">
+            {samePhone.map((other, i) => (
+              <li key={other}>
+                <Link href={`/admin/candidates/${other}`} className="link">
+                  Open account {i + 1}
+                </Link>
+              </li>
             ))}
-          </div>
-        )}
-      </section>
+          </ul>
+        </Notice>
+      )}
 
-      <section className="rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-text">
-          Resumes ({c.resumes?.length ?? 0})
-        </h2>
-        {c.resumes && c.resumes.length > 0 ? (
-          <ul className="mt-4 divide-y divide-border">
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Panel title="Work and education">
+          <Facts
+            columns={3}
+            items={[
+              { label: "Total experience", value: yearsLabel(c.totalExperienceYears) },
+              { label: "Plant experience", value: yearsLabel(c.industrialExperienceYears) },
+              { label: "Department", value: c.department?.name },
+              { label: "Qualification", value: c.qualification?.name },
+              { label: "Specialization", value: c.specialization },
+              {
+                label: "Working now",
+                value:
+                  c.currentEmploymentStatus && employmentStatusLabel(c.currentEmploymentStatus),
+              },
+              {
+                label: "Looking for a job",
+                value: c.jobSearchStatus && jobSearchStatusLabel(c.jobSearchStatus),
+              },
+              { label: "Notice period", value: noticeLabel(c.noticePeriodDays) },
+              {
+                label: "Current pay",
+                value: c.currentSalary != null && `${rupees(c.currentSalary)} a year`,
+              },
+              { label: "Pay they want", value: payRange(c.expectedSalaryMin, c.expectedSalaryMax) },
+              { label: "Wants to work in", value: places.join(", ") },
+            ]}
+          />
+          <h3 className="mb-2 mt-7 text-sm text-muted-fg">Skills</h3>
+          <Tags items={(c.skills ?? []).flatMap((s) => (s.skill ? [s.skill.name] : []))} />
+        </Panel>
+
+        <Panel title="Contact and account">
+          <Facts
+            columns={1}
+            items={[
+              {
+                label: "Phone",
+                value: c.user?.phone && (
+                  <a href={`tel:${c.user.phone}`} className="link">
+                    {c.user.phone}
+                  </a>
+                ),
+              },
+              {
+                label: "Email",
+                value: c.user?.email && (
+                  <a href={`mailto:${c.user.email}`} className="link break-all">
+                    {c.user.email}
+                  </a>
+                ),
+              },
+              {
+                label: "Email confirmed",
+                value: c.user?.emailVerifiedAt ? formatDateTime(c.user.emailVerifiedAt) : "No",
+              },
+              { label: "City", value: c.currentCity },
+              { label: "Joined", value: formatDateTime(c.createdAt) },
+            ]}
+          />
+        </Panel>
+      </div>
+
+      <Panel title="Resumes">
+        {!c.resumes?.length ? (
+          <p className="text-text-secondary">No resume added yet.</p>
+        ) : (
+          <ul className="-my-2 divide-y divide-border">
             {c.resumes.map((r) => (
-              <li
-                key={r.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <FilePdf
-                    size={19}
-                    weight="duotone"
-                    className="shrink-0 text-accent"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-text">
-                      {r.fileName}
-                      {r.isDefault && (
-                        <span className="ml-2 rounded bg-accent-soft px-1.5 py-0.5 text-[10px] text-accent-soft-fg">
-                          Default
-                        </span>
-                      )}
-                    </p>
-                    <p className="font-mono-code text-[11px] text-muted-fg tabular-nums">
-                      {formatBytes(r.sizeBytes)} ·{" "}
-                      <span data-visual-mask>{formatDateTime(r.createdAt)}</span>
-                    </p>
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <p className="font-bold break-all">{r.fileName}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-muted-fg">
+                    <StatusBadge status={r.status} />
+                    {r.isDefault && <span>Main resume</span>}
+                    <span data-visual-mask>
+                      {formatBytes(r.sizeBytes)}, added {formatDateTime(r.createdAt)}
+                    </span>
                   </div>
+                  {r.status === "QUARANTINED" && (
+                    <p className="mt-2 text-sm text-text-secondary">
+                      The automatic check did not pass this file. Open it, and approve it only if it
+                      is a real resume.
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={r.status} />
+                <div className="flex flex-wrap gap-2">
+                  {r.status !== "PENDING_UPLOAD" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleDownload(r.id)}
+                    >
+                      Open
+                    </Button>
+                  )}
                   {r.status === "QUARANTINED" && (
                     <Button
                       type="button"
                       size="sm"
-                      variant="danger"
                       loading={
-                        forceApproveMutation.isPending &&
-                        forceApproveMutation.variables === r.id
+                        forceApproveMutation.isPending && forceApproveMutation.variables === r.id
                       }
                       disabled={forceApproveMutation.isPending}
                       onClick={() => forceApproveMutation.mutate(r.id)}
                     >
-                      Force approve
+                      Approve file
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => handleDownload(r.id)}
-                  >
-                    <DownloadSimple size={15} aria-hidden="true" />
-                    Download
-                  </Button>
                 </div>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="mt-3 text-xs text-muted-fg">No resumes uploaded.</p>
         )}
-      </section>
+      </Panel>
 
       <ConfirmDialog
         open={statusOpen}
         onOpenChange={setStatusOpen}
         destructive={!isDisabled}
-        title={isDisabled ? "Activate this candidate?" : "Deactivate this candidate?"}
+        title={isDisabled ? "Turn this account on?" : "Turn this account off?"}
         description={
           isDisabled
-            ? "The candidate will be able to sign in and apply again."
-            : "The candidate will be signed out everywhere and blocked from signing in."
+            ? "They will be able to sign in and apply again."
+            : "They will be signed out everywhere and will not be able to sign in."
         }
-        confirmLabel={isDisabled ? "Activate" : "Deactivate"}
+        confirmLabel={isDisabled ? "Turn on" : "Turn off"}
         loading={statusMutation.isPending}
         onConfirm={() => statusMutation.mutate(!isDisabled)}
       >
-        <Field label="Reason (audit log)" htmlFor="candidate-status-reason">
+        <Field
+          label="Reason"
+          htmlFor="candidate-status-reason"
+          hint="Kept in the audit log for our team."
+        >
           <TextArea
             id="candidate-status-reason"
             rows={3}

@@ -1,49 +1,48 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { GuidelinesPage } from "@/components/marketing/guidelines-page";
 
 export const metadata: Metadata = {
   title: "Employer Guidelines",
   description:
-    "Requirements for companies publishing roles, handling released candidates, and hiring on IndustryHires.",
+    "Rules for companies on Vacenco: verification, honest job posts and how to handle candidate details.",
 };
 
 export default function EmployerGuidelinesPage() {
   return (
     <GuidelinesPage
-      eyebrow="Guidelines"
-      title="Employer Guidelines"
-      intro="Standards for plants and companies that publish roles and receive screened candidates."
+      title="Rules for employers"
+      intro="For plants and companies that post jobs and receive screened candidates."
       sections={[
         {
-          title: "Complete verification first",
+          title: "Get verified first",
           points: [
-            "Submit a valid GST certificate, factory registration, or company letterhead for admin review.",
-            "Keep organization details and team members current.",
-            "Roles can be submitted for moderation only after your organization is verified.",
+            "Send us a valid GST certificate, factory registration or company letterhead.",
+            "Keep your company details and team list up to date.",
+            "You can submit jobs for review only after your company is verified.",
           ],
         },
         {
-          title: "Publish accurate roles",
+          title: "Post honest jobs",
           points: [
-            "Describe the real role, location, experience range, shift, and employment type.",
-            "Disclose salary only if it is accurate; do not advertise roles you are not hiring for.",
-            "Do not include discriminatory requirements, except where permitted by law and clearly noted.",
-            "Close or pause roles that are filled or on hold.",
+            "Describe the real work, place, experience, shift and type of job.",
+            "Show the pay only if it is correct. Do not post jobs you are not hiring for.",
+            "Do not include discriminatory requirements, except where the law allows it and you explain why.",
+            "Close or pause jobs that are filled or on hold.",
           ],
         },
         {
-          title: "Handle released candidates responsibly",
+          title: "Protect candidate details",
           points: [
-            "Use released contact details and resumes only to evaluate and interview for the released opening.",
-            "Do not resell, share, or redistribute candidate data with third parties.",
-            "Record interview schedules and hiring outcomes so candidates see accurate status.",
+            "Use contact details and resumes only to evaluate and interview people for the job they were sent for.",
+            "Do not sell, share or pass on candidate data to others.",
+            "Record interviews and results, so candidates see the correct status.",
           ],
         },
         {
           title: "Never charge candidates",
           points: [
-            "Do not request fees, deposits, or payments from candidates at any stage.",
-            "Violations can lead to role removal or account suspension.",
+            "Do not ask candidates for fees, deposits or payments at any stage.",
+            "If you break this rule, we may remove your jobs or suspend your account.",
           ],
         },
       ]}

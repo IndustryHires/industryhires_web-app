@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 309 58" role="img" aria-label="Vacenco">
+  <title>Vacenco</title>
+  <defs><mask id="vacenco-gap" maskUnits="userSpaceOnUse" x="-8" y="-8" width="80" height="80">
+    <rect x="-8" y="-8" width="80" height="80" fill="#fff"/>
+    <path d="M2 46Q29 41.5 62 15.5 33 47 2 46z" fill="#000" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/>
+  </mask></defs>
+  <g fill="#FFFFFF" mask="url(#vacenco-gap)">
+    <path d="M5 11h14.5L36.5 50 32 59z"/>
+    <path d="M32 59 51.5 10H59L35.5 59z"/>
+  </g>
+  <circle cx="37" cy="14.5" r="6.5" fill="#FFFFFF"/>
+  <path d="M2 46Q29 41.5 62 15.5 33 47 2 46z" fill="#FFFFFF"/>
+  <path d="M47 52 69 12 91 52H80.5L69 31 57.5 52z" fill="#FFFFFF"/>
+  <path d="M69 37.5 76 52H62z" fill="#FFFFFF"/>
+  <path d="M129.52 21.63A15.5 15.5 0 1 0 129.52 42.37" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+  <path d="M140.53 12h30v9h-21v6.50h17v9h-17v6.50h21v9h-30z" fill="#FFFFFF"/>
+  <path d="M178.53 52V12h9l20 28V12h9v40h-9L187.53 24v28z" fill="#FFFFFF"/>
+  <path d="M256.05 21.63A15.5 15.5 0 1 0 256.05 42.37" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+  <circle cx="287.06" cy="32" r="15.5" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+</svg>

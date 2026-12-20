@@ -1,8 +1,4 @@
-export type UserRole =
-  | "CANDIDATE"
-  | "COMPANY_MEMBER"
-  | "AGENCY_MEMBER"
-  | "ADMIN";
+export type UserRole = "CANDIDATE" | "COMPANY_MEMBER" | "AGENCY_MEMBER" | "ADMIN";
 
 export type UserStatus = "ACTIVE" | "DISABLED" | "PENDING_VERIFICATION";
 
@@ -33,15 +29,9 @@ export type AuthSessionPayload = {
   user: ApiUser;
 };
 
-export type JobSearchStatus =
-  | "ACTIVELY_LOOKING"
-  | "OPEN_TO_OPPORTUNITIES"
-  | "NOT_LOOKING";
+export type JobSearchStatus = "ACTIVELY_LOOKING" | "OPEN_TO_OPPORTUNITIES" | "NOT_LOOKING";
 
-export type CurrentEmploymentStatus =
-  | "EMPLOYED"
-  | "SERVING_NOTICE"
-  | "IMMEDIATELY_AVAILABLE";
+export type CurrentEmploymentStatus = "EMPLOYED" | "SERVING_NOTICE" | "IMMEDIATELY_AVAILABLE";
 
 export type ImageContentType = "image/jpeg" | "image/png" | "image/webp";
 
@@ -77,6 +67,13 @@ export type RegisterOrganizationInput = {
 };
 
 export type TaxonomyItem = { id: string; name: string };
+
+export type LocationItem = TaxonomyItem & {
+  city?: string | null;
+  district?: string | null;
+  state?: string | null;
+  country?: string | null;
+};
 
 export type TaxonomyBundle = {
   locations: TaxonomyItem[];
@@ -119,7 +116,7 @@ export type PublicJob = {
   locationId?: string | null;
   industryId?: string | null;
   departmentId?: string | null;
-  location?: TaxonomyItem | null;
+  location?: LocationItem | null;
   industry?: TaxonomyItem | null;
   department?: TaxonomyItem | null;
   organization?: {
@@ -140,6 +137,8 @@ export type NotificationDto = {
     | "JOB_MODERATION"
     | "ORG_VERIFICATION"
     | "INTERVIEW"
+    | "PROFILE_REMINDER"
+    | "VACANCY_CLOSING"
     | "SYSTEM";
   title: string;
   body: string;

@@ -79,11 +79,7 @@ export async function loginAsSeedRole(page: Page, roleKey: SeedRoleKey) {
   const manifest = getSeedManifest();
   const account = manifest.accounts[roleKey];
   const expected =
-    roleKey === "admin"
-      ? "/admin"
-      : roleKey.startsWith("candidate")
-        ? "/candidate"
-        : "/org";
+    roleKey === "admin" ? "/admin" : roleKey.startsWith("candidate") ? "/candidate" : "/org";
   await loginViaUi(page, account, expected);
 }
 
@@ -96,12 +92,15 @@ export async function apiLoginInBrowser(page: Page, roleKey: SeedRoleKey) {
   const account = manifest.accounts[roleKey];
   await page.goto("/login");
   const ok = await page.evaluate(async (creds) => {
+    const csrf = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    const { csrfToken } = (await csrf.json()).data;
     const res = await fetch("/api/v1/auth/login", {
       method: "POST",
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "x-csrf-token": csrfToken,
       },
       body: JSON.stringify(creds),
     });

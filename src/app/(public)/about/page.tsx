@@ -1,62 +1,74 @@
-﻿import type { Metadata } from "next";
-import { MapPin, SealCheck, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
-import { InfoPage } from "@/components/marketing/info-page";
+import type { Metadata } from "next";
+import { Closing, Opening, Stages, TextTile } from "@/components/marketing/blocks";
+import { PageMotion } from "@/components/marketing/page-motion";
+import { PublicPage } from "@/components/public-page";
+import { Tile, TilePhoto } from "@/components/tile";
+import dusk from "../../../../public/images/plant/dusk.jpg";
+import machine from "../../../../public/images/plant/machine.jpg";
+import works from "../../../../public/images/plant/works.jpg";
 
 export const metadata: Metadata = {
   title: "About Us",
   description:
-    "IndustryHires connects industrial professionals with verified plants and mandated agencies across Gujarat’s chemical and manufacturing belts.",
+    "Vacenco connects plant workers, engineers and chemists with checked companies and recruitment agencies around the world.",
 };
 
 export default function AboutPage() {
   return (
-    <InfoPage
-      eyebrow="About IndustryHires"
-      title="A screened hiring platform built for Gujarat’s industrial belts."
-      intro="IndustryHires helps process engineers, EHS officers, QA/QC chemists, operators, and plant leaders find verified openings in Ankleshwar, Panoli, Jhagadia, Dahej, and beyond — and helps plants and agencies receive screened shortlists instead of unfiltered CV inboxes."
-      ctas={[
-        { label: "Search Jobs", href: "/jobs" },
-        { label: "Contact Us", href: "/contact" },
-      ]}
-      highlights={[
-        {
-          icon: <MapPin size={20} weight="duotone" aria-hidden="true" />,
-          title: "Focused on industry",
-          body: "We concentrate on chemical, pharma, specialty, and manufacturing roles so listings, filters, and screening reflect real plant requirements.",
-        },
-        {
-          icon: <SealCheck size={20} weight="duotone" aria-hidden="true" />,
-          title: "Verified organizations",
-          body: "Every company and recruitment agency is verified by our operations team before it can publish a role, and every role is moderated before it goes live.",
-        },
-        {
-          icon: <ShieldCheck size={20} weight="duotone" aria-hidden="true" />,
-          title: "Consent-first screening",
-          body: "Candidate profiles are shared with an employer only after explicit consent, operations screening, and an auditable release.",
-        },
-      ]}
-      stepsTitle="How we work"
-      steps={[
-        {
-          title: "Verify",
-          body: "Organizations submit verification documents; our team approves them before any job is published.",
-        },
-        {
-          title: "Screen",
-          body: "Applications are reviewed against plant requirements, experience, and candidate interest.",
-        },
-        {
-          title: "Release",
-          body: "Only shortlisted candidates are released to the hiring team, with a full audit trail.",
-        },
-      ]}
-      closing={{
-        title: "Join the platform that keeps hiring accountable.",
-        ctas: [
-          { label: "Register", href: "/register" },
-          { label: "How Screening Works", href: "/how-screening-works" },
-        ],
-      }}
-    />
+    <PublicPage>
+      <PageMotion>
+        <Opening
+          title="We do one thing: plant jobs"
+          lead="We check the employers and we screen the people. Both sides save time, and nobody’s resume gets passed around."
+          actions={[
+            { label: "Find jobs", href: "/jobs" },
+            { label: "Contact us", href: "/contact" },
+          ]}
+          photo={works}
+          alt="Columns, drums and pipework at a process plant"
+        />
+
+        <section className="cells cells-3">
+          <TextTile title="Plants worldwide" tone="black">
+            Chemical, pharma, specialty and manufacturing jobs, wherever the plant is.
+          </TextTile>
+          <TextTile title="Employers are checked">
+            Every company and agency sends us its documents before it can post. We also read every
+            job before it goes live.
+          </TextTile>
+          <Tile tone="photo" className="cells-photo">
+            <TilePhoto src={machine} alt="" sizes="(min-width: 1024px) 33vw, 100vw" />
+          </Tile>
+        </section>
+
+        <Stages
+          title="How we work"
+          items={[
+            {
+              title: "Check the employer",
+              body: "We look at the company’s documents before it can publish anything.",
+            },
+            {
+              title: "Screen the person",
+              body: "We compare each application with what the job needs, and ask if the person is still interested.",
+            },
+            {
+              title: "Share the shortlist",
+              body: "Only shortlisted people are sent to the employer. We keep a record every time.",
+            },
+          ]}
+        />
+
+        <Closing
+          title="Looking for work, or for people?"
+          photo={dusk}
+          position="50% 60%"
+          actions={[
+            { label: "Register", href: "/register" },
+            { label: "How screening works", href: "/how-screening-works" },
+          ]}
+        />
+      </PageMotion>
+    </PublicPage>
   );
 }

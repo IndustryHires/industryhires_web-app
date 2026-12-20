@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { logout as apiLogout, fetchMe } from "@/lib/api/auth";
 import { refreshSession } from "@/lib/api/client";
@@ -132,8 +125,7 @@ export function RequireAuth({
     }
   }, [ready, user, roles, homePath, router, pathname]);
 
-  const authorized =
-    ready && !!user && (!roles || roles.includes(user.role));
+  const authorized = ready && !!user && (!roles || roles.includes(user.role));
 
   // After the session resolves, redirect targets render nothing.
   if (ready && !authorized) return null;
@@ -148,12 +140,12 @@ export function RequireAuth({
           role="status"
           aria-live="polite"
         >
-          <div className="flex items-center gap-3 text-sm text-muted-fg">
+          <div className="flex items-center gap-3 text-muted-fg">
             <span
               aria-hidden="true"
-              className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-(--ink) border-t-transparent"
             />
-            Verifying session…
+            Checking your account
           </div>
         </div>
       )}

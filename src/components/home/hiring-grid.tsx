@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Tile, TilePhoto } from "@/components/home/tile";
+import { Tile, TilePhoto } from "@/components/tile";
 import column from "../../../public/images/plant/column.jpg";
 import night from "../../../public/images/plant/night.jpg";
 import stack from "../../../public/images/plant/stack.jpg";

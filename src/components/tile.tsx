@@ -8,13 +8,16 @@ import { cn } from "@/lib/cn";
  */
 export function Tile({
   area,
+  wide = false,
   lift = 0,
   tone = "white",
   className,
   children,
 }: {
   /** Grid area name, set in home.css. */
-  area: string;
+  area?: string;
+  /** Two columns wide on large screens. */
+  wide?: boolean;
   /** How far the tile floats above the tilted grid, in pixels. */
   lift?: number;
   tone?: "white" | "black" | "yellow" | "photo";
@@ -22,7 +25,11 @@ export function Tile({
   children: ReactNode;
 }) {
   return (
-    <div className="tile" style={{ gridArea: area, "--lift": lift } as CSSProperties} data-tile>
+    <div
+      className={cn("tile", wide && "wide")}
+      style={{ gridArea: area, "--lift": lift } as CSSProperties}
+      data-tile
+    >
       <div className={cn("tile-body", `tone-${tone}`, className)} data-tile-body>
         {children}
       </div>

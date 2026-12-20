@@ -1,79 +1,7 @@
 /*
- * Homepage: bento grids with real depth. See DESIGN.md. Colours come from board.css.
+ * Homepage: bento grids with real depth. See DESIGN.md. Shared pieces are in site.css.
  * Everything below is readable on its own. Movement is added by home-motion.tsx and screening.tsx.
  */
-.board .home {
-  --edge: 0.75rem;
-  --gap: 0.5rem;
-  --radius: 1.125rem;
-  --pad: 1.25rem;
-  background: var(--grid-bg);
-  color: var(--ink);
-  overflow-x: clip;
-}
-
-.board .display {
-  font-family: var(--font-anek), system-ui, sans-serif;
-  font-weight: 700;
-  font-stretch: 84%;
-  line-height: 0.92;
-  letter-spacing: -0.028em;
-}
-.board .section-title {
-  font-size: clamp(2.875rem, 6.2vw, 7.5rem);
-  text-wrap: balance;
-}
-.board .tile-title {
-  font-size: clamp(1.875rem, 2.7vw, 3.25rem);
-  text-wrap: balance;
-}
-
-.board .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 3.25rem;
-  padding: 0 1.625rem;
-  border-radius: 99px;
-  font-size: 1.125rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 180ms,
-    color 180ms;
-}
-.board .button:active {
-  translate: 0 1px;
-}
-.board .button-ink {
-  background: var(--ink);
-  color: #fff;
-}
-.board .button-white {
-  background: #fff;
-  color: var(--ink);
-}
-.board .button-yellow,
-.board .button-ink:hover,
-.board .button-white:hover {
-  background: var(--safety-yellow);
-  color: var(--ink);
-}
-.board .button-yellow:hover {
-  background: #fff;
-}
-.board .text-link {
-  font-size: 1.125rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
-}
-.board .text-link:hover {
-  text-decoration-color: var(--safety-yellow);
-}
-
 /* ---------- Opening ---------- */
 
 .board .intro {
@@ -105,71 +33,6 @@
   line-height: 1.3;
 }
 
-.board .search {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: #fff;
-  border-radius: var(--radius);
-  padding: 0.375rem;
-}
-.board .field {
-  position: relative;
-  min-width: 0;
-}
-.board .field-wide,
-.board .search button {
-  grid-column: 1 / -1;
-}
-.board .field label {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.875rem;
-  font-size: 1rem;
-  line-height: 1.25rem;
-  font-weight: 700;
-  pointer-events: none;
-}
-.board .field input,
-.board .field select {
-  width: 100%;
-  height: 3.75rem;
-  padding: 1.625rem 0.875rem 0.25rem;
-  background: transparent;
-  font-size: 1.0625rem;
-  text-overflow: ellipsis;
-  border-radius: 0.75rem;
-}
-.board .field select {
-  padding-left: 0.625rem;
-  cursor: pointer;
-}
-.board .field input::placeholder {
-  color: var(--text-muted);
-  opacity: 1;
-}
-.board .field :is(input, select):hover {
-  background: #f4f5f6;
-}
-.board .field :is(input, select):focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: -3px;
-}
-.board .search button {
-  min-height: 3.5rem;
-  border-radius: 0.875rem;
-  background: var(--safety-yellow);
-  font-size: 1.1875rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background-color 180ms,
-    color 180ms;
-}
-.board .search button:hover {
-  background: var(--ink);
-  color: #fff;
-}
-
 /* ---------- Bento ---------- */
 
 .board .plane-stage {
@@ -179,67 +42,20 @@
   perspective: 1600px;
   perspective-origin: 50% 0;
 }
-.board .bento {
-  display: grid;
-  gap: var(--gap);
-}
 .board .bento-intro {
   --t: 0; /* 1 = tilted plane, 0 = flat grid */
   grid-template:
     "worker worker" 118vw
     "count count" 52vw
     "pipes tower" 62vw
-    "estates estates" auto
+    "free free" auto
     "works profile" minmax(19rem, auto)
     / minmax(0, 1fr) minmax(0, 1.5fr);
   transform-style: preserve-3d;
   transform-origin: 50% 0;
 }
-.board .tile {
-  position: relative;
-  min-width: 0;
-}
-.board .tile-body {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: var(--pad);
-  overflow: hidden;
-  border-radius: var(--radius);
-}
-.board .tone-white {
-  background: #fff;
-}
-.board .tone-black {
-  background: var(--graphite);
-  color: #fff;
-}
-.board .tone-yellow {
-  background: var(--safety-yellow);
-}
-.board .tone-photo {
-  background: #26282b;
-}
-.board .tile-photo {
-  position: absolute;
-  inset: 0;
-}
 .board [data-rise-grid] .tile-photo {
   inset: -6% 0;
-}
-.board .tile-photo img {
-  object-fit: cover;
-}
-.board .tile-text {
-  margin: 0.75rem 0 1.25rem;
-  max-width: 30ch;
-  font-size: 1.125rem;
-  line-height: 1.4;
-}
-.board .tile-body > :is(.button, .text-link) {
-  align-self: flex-start;
-  margin-top: auto;
 }
 .board .tile-label {
   font-size: 1.125rem;
@@ -270,37 +86,22 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.board .tile-body a:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
-}
 .board .tile-body .count:focus-visible {
   outline-offset: -8px;
 }
-.board .tone-black a:focus-visible,
-.board .tone-photo a:focus-visible {
-  outline-color: var(--safety-yellow);
-}
-
-.board .estates {
+/* "Free. Always." The no-fee promise to job seekers. */
+.board .free {
   margin-top: auto;
-  padding-top: 1rem;
+  padding-top: 1.5rem;
 }
-.board .estates a {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 0.5rem 0;
-  border-top: 1px solid #3a3d42;
-  font-size: 2.25rem;
-  transition: color 180ms;
+.board .free-title {
+  font-size: 4.5rem;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
 }
-.board .estates a:hover {
-  color: var(--safety-yellow);
-}
-.board .estate-count {
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
+.board .free .ticks {
+  max-width: 34ch;
+  margin: 1.5rem 0;
 }
 
 /* ---------- Job board ---------- */
@@ -513,29 +314,16 @@
   line-height: 1.35;
 }
 
-/* The footer lines up with the grid on this page. */
-.board .home > footer {
-  border-top: 0;
-}
-.board .home > footer > div {
-  max-width: none;
-  padding-inline: calc(var(--edge) + var(--pad));
-}
-
 /* ---------- Tablets ---------- */
 
 @media (min-width: 640px) {
-  .board .home {
-    --edge: 1.25rem;
-    --pad: 1.75rem;
-  }
   .board .intro-title {
     font-size: min(17vw, 9.5rem);
   }
   .board .bento-intro {
     grid-template:
       "worker count" 40vw
-      "worker estates" 46vw
+      "worker free" 46vw
       "pipes tower" 44vw
       "works profile" 22rem
       / minmax(0, 1fr) minmax(0, 1fr);
@@ -558,11 +346,6 @@
 /* ---------- Wide screens ---------- */
 
 @media (min-width: 1024px) {
-  .board .home {
-    --gap: 0.75rem;
-    --radius: 1.5rem;
-  }
-
   .board .intro {
     display: flex;
     flex-direction: column;
@@ -585,32 +368,16 @@
     margin: 1.5rem 0 0;
     font-size: 1.5rem;
   }
-  .board .search {
+  .board .intro .search {
     width: min(100%, 62rem);
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-    padding: 0.5rem;
-  }
-  .board .field-wide,
-  .board .search button {
-    grid-column: auto;
-  }
-  .board .field input,
-  .board .field select {
-    height: 4rem;
-    padding-top: 1.75rem;
-    font-size: 1.125rem;
-  }
-  .board .search button {
-    padding: 0 2rem;
-    border-radius: 1rem;
   }
 
   .board .bento-intro {
     height: clamp(38rem, calc(100svh - 2.5rem), 62rem);
     grid-template:
       "worker count count tower works" 3fr
-      "worker estates estates tower works" 2fr
-      "pipes estates estates profile profile" 3fr
+      "worker free free tower works" 2fr
+      "pipes free free profile profile" 3fr
       / 4fr 2fr 2fr 2fr 2fr;
   }
   .board .count-number {
@@ -620,9 +387,8 @@
     max-width: 5ch;
     font-size: 1.75rem;
   }
-  .board .estates a {
-    font-size: min(3.1vw, 5.4svh);
-    padding: 0.4em 0;
+  .board .free-title {
+    font-size: min(6.4vw, 11svh);
   }
 
   .board .job-board {

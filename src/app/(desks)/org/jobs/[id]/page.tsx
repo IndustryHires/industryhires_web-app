@@ -4,28 +4,28 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, PencilSimple, WarningCircle } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { JobRecord } from "@/components/jobs/job-facts";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { Notice, PageHeader, Panel } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { EmptyPanel, ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
-import {
-  closeOrgJob,
-  getOrgJob,
-  pauseOrgJob,
-  resumeOrgJob,
-  submitOrgJob,
-} from "@/lib/api/jobs";
+import { ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
+import { closeOrgJob, getOrgJob, pauseOrgJob, resumeOrgJob, submitOrgJob } from "@/lib/api/jobs";
 import { listOrgApplications } from "@/lib/api/applications";
 import { ApiError } from "@/lib/api/client";
-import {
-  employmentTypeLabel,
-  formatShortDate,
-  jobExperienceLabel,
-  jobLocationLabel,
-  jobSalaryLabel,
-} from "@/lib/jobs-format";
+import { yearsLabel } from "@/lib/labels";
+
+const STATUS_HELP: Record<string, string> = {
+  DRAFT: "Only your team can see this. Send it for review when it is ready.",
+  PENDING_REVIEW: "Our team is reviewing this job. We will tell you when it goes live.",
+  PUBLISHED: "Job seekers can see this and apply.",
+  PAUSED: "Job seekers cannot see this. You can edit it or make it live again.",
+  REJECTED: "Change the job, then send it for review again.",
+  EXPIRED: "The closing date has passed, so nobody can apply.",
+  CLOSED: "This job has ended.",
+};
 
 export default function OrgJobDetailPage() {
   const params = useParams<{ id: string }>();
@@ -51,7 +51,7 @@ export default function OrgJobDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["org", "job", jobId] });
       queryClient.invalidateQueries({ queryKey: ["org", "jobs"] });
-      toast.success("Job submitted for admin moderation.");
+      toast.success("Job sent for review.");
     },
     onError: (err) => {
       toast.error(err instanceof ApiError ? err.message : "Could not submit job.");
@@ -63,10 +63,10 @@ export default function OrgJobDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["org", "job", jobId] });
       queryClient.invalidateQueries({ queryKey: ["org", "jobs"] });
-      toast.success("Job republished to the public job board.");
+      toast.success("Job is live again.");
     },
     onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : "Could not republish job.");
+      toast.error(err instanceof ApiError ? err.message : "Could not make the job live.");
     },
   });
 
@@ -80,7 +80,7 @@ export default function OrgJobDetailPage() {
       toast.success(action === "pause" ? "Job paused." : "Job closed.");
     },
     onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : "Action failed.");
+      toast.error(err instanceof ApiError ? err.message : "That did not work. Please try again.");
     },
   });
 
@@ -88,7 +88,8 @@ export default function OrgJobDetailPage() {
   if (jobQuery.isError || !jobQuery.data) {
     return (
       <ErrorPanel
-        message="Unable to load this role."
+        title="Could not load this job"
+        message="It may have been removed, or your connection dropped."
         onRetry={() => jobQuery.refetch()}
       />
     );
@@ -96,241 +97,130 @@ export default function OrgJobDetailPage() {
 
   const job = jobQuery.data;
   const apps = appsQuery.data?.data ?? [];
+  const appsTotal = appsQuery.data?.meta?.total ?? apps.length;
   const canEdit = ["DRAFT", "REJECTED", "PAUSED"].includes(job.status);
   const canSubmit = ["DRAFT", "REJECTED"].includes(job.status);
-  const salary = jobSalaryLabel(job);
 
   return (
-    <div className="space-y-6">
-      <Link
-        href="/org/jobs"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-fg hover:text-text"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        Back to Jobs
-      </Link>
-
-      {/* Header & Lifecycle Controls */}
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display text-2xl font-bold text-text">{job.title}</h1>
-              <StatusBadge status={job.status} />
-            </div>
-            <p className="mt-1.5 text-xs text-muted-fg">
-              {jobLocationLabel(job)} · {jobExperienceLabel(job)} ·{" "}
-              {employmentTypeLabel(job.employmentType)}
-              {salary ? ` · ${salary}` : ""}
-              {job.closingDate ? ` · Closes ${formatShortDate(job.closingDate)}` : ""}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {canEdit && (
-              <Button asChild size="sm" variant="secondary">
-                <Link href={`/org/jobs/${job.id}/edit`}>
-                  <PencilSimple size={14} aria-hidden="true" />
-                  Edit role
-                </Link>
-              </Button>
-            )}
+    <div className="space-y-3">
+      <BackLink href="/org/jobs">All jobs</BackLink>
+      <PageHeader
+        title={job.title}
+        description={STATUS_HELP[job.status]}
+        badge={<StatusBadge status={job.status} />}
+        actions={
+          <>
             {canSubmit && (
               <Button
                 type="button"
-                size="sm"
                 loading={submitMutation.isPending}
                 onClick={() => submitMutation.mutate()}
               >
                 Submit for review
               </Button>
             )}
-            {job.status === "PUBLISHED" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => setConfirmAction("pause")}
-              >
-                Pause role
-              </Button>
-            )}
             {job.status === "PAUSED" && (
               <Button
                 type="button"
-                size="sm"
                 loading={resumeMutation.isPending}
                 onClick={() => resumeMutation.mutate()}
               >
-                Resume / Republish
+                Make it live again
               </Button>
+            )}
+            {canEdit && (
+              <Button asChild variant="secondary">
+                <Link href={`/org/jobs/${job.id}/edit`}>Edit</Link>
+              </Button>
+            )}
+            {job.status === "PUBLISHED" && (
+              <>
+                <Button asChild variant="secondary">
+                  <Link href={`/jobs/${job.id}`}>See the public page</Link>
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setConfirmAction("pause")}>
+                  Pause
+                </Button>
+              </>
             )}
             {!["CLOSED", "EXPIRED"].includes(job.status) && (
-              <Button
-                type="button"
-                size="sm"
-                variant="danger"
-                onClick={() => setConfirmAction("close")}
-              >
-                Close role
+              <Button type="button" variant="ghost" onClick={() => setConfirmAction("close")}>
+                Close job
               </Button>
             )}
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {/* Rejection Feedback */}
-        {job.status === "REJECTED" && job.moderationNotes && (
-          <div
-            role="alert"
-            className="mt-5 flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger-soft/70 p-4 text-xs text-text"
-          >
-            <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
-            <div>
-              <p className="font-semibold text-danger">Moderation feedback</p>
-              <p className="mt-1 text-text-secondary">{job.moderationNotes}</p>
-            </div>
-          </div>
-        )}
+      {job.moderationNotes && (
+        <Notice
+          tone={job.status === "REJECTED" ? "danger" : "neutral"}
+          title={job.status === "REJECTED" ? "Why we did not approve it" : "Note from our team"}
+        >
+          <p className="whitespace-pre-line">{job.moderationNotes}</p>
+        </Notice>
+      )}
 
-        <div className="mt-5 border-t border-border pt-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-fg">
-            Description
-          </h2>
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-text-secondary">
-            {job.description}
-          </p>
-        </div>
-
-        {job.genderRequirement && (
-          <p className="mt-4 text-xs text-text-secondary">
-            <strong className="text-text">Gender requirement:</strong> {job.genderRequirement}
-            {job.genderRequirementNote ? ` — ${job.genderRequirementNote}` : ""}
-          </p>
-        )}
-
-        {job.status === "PAUSED" && (
-          <p className="mt-5 rounded-xl border border-border bg-subtle px-4 py-3 text-xs text-text-secondary">
-            This role is paused and hidden from the public job board. Use{" "}
-            <strong className="text-text">Resume / Republish</strong> to make it live again.
-          </p>
-        )}
-
-        {(job.hrContactName ||
-          job.hrContactPhone ||
-          job.hrContactEmail ||
-          job.agencyContactPerson) && (
-          <div className="mt-4 rounded-lg border border-border bg-canvas p-3.5 text-xs text-text-secondary">
-            <p className="font-semibold text-text">
-              Private contacts{" "}
-              <span className="font-normal text-muted-fg">
-                (visible to your team only, not shown publicly)
-              </span>
-            </p>
-            <dl className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-              {job.hrContactName && (
-                <div>
-                  <dt className="text-muted-fg">HR contact</dt>
-                  <dd className="font-medium text-text">{job.hrContactName}</dd>
+      <Panel
+        title={appsTotal > 0 ? `Candidates (${appsTotal})` : "Candidates"}
+        description="People we have screened and shared with you for this job."
+        actions={
+          appsTotal > apps.length ? (
+            <Link href={`/org/applications?jobId=${job.id}`} className="link">
+              See all
+            </Link>
+          ) : undefined
+        }
+      >
+        {appsQuery.isLoading ? (
+          <ListSkeleton rows={2} />
+        ) : appsQuery.isError ? (
+          <ErrorPanel
+            title="Could not load candidates"
+            message="Check your connection and try again."
+            onRetry={() => appsQuery.refetch()}
+          />
+        ) : apps.length === 0 ? (
+          <p className="text-text-secondary">Nobody yet for this job.</p>
+        ) : (
+          <ul className="-my-2 divide-y divide-border">
+            {apps.map((app) => (
+              <li
+                key={app.id}
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/org/applications/${app.id}`}
+                    className="text-lg font-bold underline-offset-4 hover:underline"
+                  >
+                    {app.candidate?.fullName ?? "Candidate"}
+                  </Link>
+                  <p className="text-sm text-text-secondary">
+                    {[app.candidate?.designation, yearsLabel(app.candidate?.totalExperienceYears)]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
                 </div>
-              )}
-              {job.hrContactPhone && (
-                <div>
-                  <dt className="text-muted-fg">HR phone</dt>
-                  <dd className="font-medium text-text">{job.hrContactPhone}</dd>
-                </div>
-              )}
-              {job.hrContactEmail && (
-                <div>
-                  <dt className="text-muted-fg">HR email</dt>
-                  <dd className="font-medium text-text">{job.hrContactEmail}</dd>
-                </div>
-              )}
-              {job.agencyContactPerson && (
-                <div>
-                  <dt className="text-muted-fg">Agency contact person</dt>
-                  <dd className="font-medium text-text">{job.agencyContactPerson}</dd>
-                </div>
-              )}
-            </dl>
-          </div>
+                <StatusBadge status={app.outcome?.status ?? app.status} />
+              </li>
+            ))}
+          </ul>
         )}
+      </Panel>
 
-        {job.agencyMandateConfirmed && (
-          <div className="mt-4 rounded-lg border border-accent/25 bg-accent-soft/40 p-3.5 text-xs text-text-secondary">
-            <strong className="text-text">Agency Mandate Confirmed</strong>
-            {job.clientCompanyName && (
-              <span>
-                {" "}
-                · Client: {job.clientCompanyName} (
-                {job.clientNamePublic ? "Public" : "Confidential"})
-              </span>
-            )}
-            {job.agencyMandateNotes && <span> · {job.agencyMandateNotes}</span>}
-          </div>
-        )}
-      </section>
-
-      {/* Released Candidates for this Job */}
-      <section className="rounded-xl border border-border bg-surface p-6 shadow-card">
-        <h2 className="font-display text-base font-bold text-text">
-          Released Candidates ({apps.length})
-        </h2>
-        <p className="mt-1 text-xs text-muted-fg">
-          Only candidates screened and explicitly released by IndustryHires appear here.
-        </p>
-
-        <div className="mt-4">
-          {appsQuery.isLoading ? (
-            <ListSkeleton rows={2} />
-          ) : apps.length === 0 ? (
-            <EmptyPanel
-              title="No candidates released for this role yet"
-              body="Once candidates apply and pass IndustryHires screening, shortlisted profiles will appear here."
-            />
-          ) : (
-            <ul className="divide-y divide-border">
-              {apps.map((app) => (
-                <li
-                  key={app.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
-                >
-                  <div>
-                    <Link
-                      href={`/org/applications/${app.id}`}
-                      className="text-sm font-semibold text-text hover:text-accent"
-                    >
-                      {app.candidate?.fullName ?? "Candidate"}
-                    </Link>
-                    <p className="text-xs text-muted-fg">
-                      {app.candidate?.designation ?? "Industrial candidate"}
-                      {app.candidate?.totalExperienceYears != null
-                        ? ` · ${app.candidate.totalExperienceYears} yrs exp`
-                        : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <StatusBadge status={app.outcome?.status ?? app.status} />
-                    <Button asChild size="sm" variant="secondary">
-                      <Link href={`/org/applications/${app.id}`}>Review</Link>
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+      <JobRecord job={job} />
 
       <ConfirmDialog
         open={Boolean(confirmAction)}
         onOpenChange={(open) => !open && setConfirmAction(null)}
-        title={confirmAction === "pause" ? "Pause this role?" : "Close this role?"}
+        title={confirmAction === "pause" ? "Pause this job?" : "Close this job?"}
         description={
           confirmAction === "pause"
-            ? "Pausing hides this opening from the public job board and stops new applications. You can edit it and use Resume / Republish to put it back live without a new moderation review."
-            : "Closing permanently stops new applications for this role. Existing released candidates remain accessible."
+            ? "Job seekers will not see it and nobody new can apply. You can make it live again at any time before the closing date."
+            : "This ends every application that is still open, and we email those candidates to tell them. You cannot open the job again yourself."
         }
-        confirmLabel={confirmAction === "pause" ? "Pause role" : "Close role"}
+        confirmLabel={confirmAction === "pause" ? "Pause role" : "Close job"}
         destructive={confirmAction === "close"}
         loading={lifecycleMutation.isPending}
         onConfirm={() => {

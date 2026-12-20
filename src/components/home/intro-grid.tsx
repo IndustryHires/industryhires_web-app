@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HeroSearch } from "@/components/home/hero-search";
-import { Tile, TilePhoto } from "@/components/home/tile";
+import { Tile, TilePhoto } from "@/components/tile";
 import { getHomeBoard, getHomeTaxonomies } from "@/lib/home-data";
 import type { TaxonomyItem } from "@/lib/api/types";
 import pipes from "../../../public/images/plant/pipes.jpg";
@@ -8,7 +8,7 @@ import tower from "../../../public/images/plant/tower.jpg";
 import worker from "../../../public/images/plant/worker.jpg";
 import works from "../../../public/images/plant/works.jpg";
 
-const headline = ["Jobs in", "Gujarat’s", "chemical", "estates"];
+const headline = ["Jobs in", "the world’s", "chemical", "plants"];
 
 function SearchSelect({
   id,
@@ -75,9 +75,7 @@ export async function Intro() {
 
 /** The first bento grid. It opens as a tilted plane behind the headline and lies flat as you scroll. */
 export async function IntroGrid() {
-  const [board, taxonomies] = await Promise.all([getHomeBoard(), getHomeTaxonomies()]);
-  const estates: { id: string; name: string; count?: number }[] =
-    board?.estates ?? taxonomies?.locations ?? [];
+  const board = await getHomeBoard();
 
   return (
     <section className="plane-stage" aria-label="At a glance">
@@ -103,23 +101,22 @@ export async function IntroGrid() {
             )}
           </a>
         </Tile>
-        <Tile area="estates" tone="black" lift={50}>
-          <h2 className="tile-label">Choose an estate</h2>
-          <ul className="estates">
-            {estates.map((estate) => (
-              <li key={estate.id}>
-                <Link href={`/jobs?locationId=${encodeURIComponent(estate.id)}`}>
-                  <span className="display">{estate.name}</span>
-                  {estate.count !== undefined && (
-                    <span className="estate-count">
-                      {estate.count}
-                      <span className="sr-only"> {estate.count === 1 ? "job" : "jobs"}</span>
-                    </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <Tile area="free" tone="black" lift={50}>
+          <p className="tile-label">For job seekers</p>
+          <div className="free">
+            <h2 className="display free-title">
+              Free.
+              <br />
+              Always.
+            </h2>
+            <ul className="ticks">
+              <li>We never charge you to apply or to be shortlisted.</li>
+              <li>If anyone asks you for money or bank details, tell us.</li>
+            </ul>
+            <Link href="/guidelines/candidates" className="text-link">
+              Rules for candidates
+            </Link>
+          </div>
         </Tile>
         <Tile area="pipes" tone="photo" lift={20}>
           <TilePhoto

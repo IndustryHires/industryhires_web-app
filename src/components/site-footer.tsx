@@ -15,7 +15,7 @@ const footerColumns: Array<{
     ],
   },
   {
-    heading: "IndustryHires",
+    heading: "Vacenco",
     links: [
       { href: "/about", label: "About us" },
       { href: "/how-screening-works", label: "How screening works" },
@@ -41,14 +41,14 @@ const footerColumns: Array<{
 
 export function SiteFooter() {
   return (
-    <footer className="on-dark mt-auto border-t-8 border-(--safety-yellow) bg-(--ink) text-white">
-      <div className="mx-auto max-w-[1280px] px-4 pb-8 pt-10 sm:px-6 lg:px-8 lg:pt-14">
+    <footer className="on-dark mt-auto bg-(--graphite) text-white">
+      <div className="mx-auto pb-8 pt-10 lg:pt-14">
         <div className="grid gap-8 lg:grid-cols-[1.6fr_3fr]">
           <div>
             <SiteLogo />
             <p className="mt-3 max-w-[34ch] text-base leading-relaxed">
-              Jobs in Gujarat’s chemical and manufacturing estates. We check every
-              employer before they can post a job.
+              Jobs in chemical and manufacturing plants worldwide. We check every employer before
+              they can post a job.
             </p>
           </div>
 
@@ -68,14 +68,14 @@ export function SiteFooter() {
                       </Link>
                     </li>
                   ))}
-              </ul>
-            </div>
-          ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
 
         <p className="mt-4 border-t border-white/35 pt-5 text-base md:mt-10">
-          © 2026 IndustryHires
+          © 2026 Vacenco
         </p>
       </div>
     </footer>

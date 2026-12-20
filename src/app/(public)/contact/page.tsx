@@ -1,92 +1,71 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EnvelopeSimple, MapPin } from "@phosphor-icons/react/dist/ssr";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { ContactForm } from "@/components/marketing/contact-form";
+import { PublicPage } from "@/components/public-page";
+import { Tile } from "@/components/tile";
 import { SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contact Us",
   description:
-    "Get in touch with the IndustryHires team about candidate, company, or recruitment agency questions.",
+    "Get in touch with the Vacenco team about candidate, company, or recruitment agency questions.",
 };
 
 export default function ContactPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <SiteHeader />
-      <main id="main-content" className="flex-1">
-        <section className="border-b border-border bg-surface py-14 lg:py-16">
-          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.07em] text-accent">
-              Contact
+    <PublicPage>
+      <div className="page-copy">
+        <h1 className="display page-title">Contact us</h1>
+        <p className="page-lead mb-0!">
+          Ask about registering, verification or a job. Our team will reply by email.
+        </p>
+      </div>
+
+      <div className="cells mt-0! lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Tile className="lg:p-10!">
+          <h2 className="display tile-title mb-6">Send a message</h2>
+          <ContactForm />
+        </Tile>
+        <div className="grid gap-(--gap)">
+          <Tile tone="black">
+            <h2 className="display tile-title">Email</h2>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-link mt-3! break-all">
+              {SUPPORT_EMAIL}
+            </a>
+          </Tile>
+          <Tile>
+            <h2 className="display tile-title">Where we work</h2>
+            <p className="tile-text">
+              Chemical, pharma and manufacturing plants in any country.
             </p>
-            <h1 className="mt-3 font-display text-4xl leading-[1.08] text-text sm:text-5xl">
-              Contact Us
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-text-secondary sm:text-lg">
-              Questions about registering, verification, or a job listing? Send us a
-              message and our operations team will get back to you.
-            </p>
-          </div>
-        </section>
-
-        <section className="py-14 lg:py-16">
-          <div className="mx-auto grid max-w-[1280px] gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-            <div className="rounded-xl border border-border bg-surface p-6 shadow-card sm:p-8 lg:col-span-7">
-              <h2 className="font-display text-2xl text-text">Send a message</h2>
-              <div className="mt-5">
-                <ContactForm />
-              </div>
-            </div>
-
-            <aside className="space-y-5 lg:col-span-5">
-              <div className="rounded-xl border border-border bg-surface p-6 shadow-card">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <EnvelopeSimple size={20} weight="duotone" aria-hidden="true" />
-                </div>
-                <h2 className="mt-4 font-display text-xl text-text">Email</h2>
-                <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
-                  className="mt-1 inline-block text-sm font-medium text-accent underline underline-offset-2"
-                >
-                  {SUPPORT_EMAIL}
-                </a>
-              </div>
-
-              <div className="rounded-xl border border-border bg-surface p-6 shadow-card">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <MapPin size={20} weight="duotone" aria-hidden="true" />
-                </div>
-                <h2 className="mt-4 font-display text-xl text-text">Service area</h2>
-                <p className="mt-1 text-sm text-text-secondary">
-                  Ankleshwar · Panoli · Jhagadia · Dahej, Gujarat, India
-                </p>
-              </div>
-
-              <p className="text-sm text-muted-fg">
-                Looking for answers first? See{" "}
-                <Link
-                  href="/how-screening-works"
-                  className="font-medium text-accent underline underline-offset-2"
-                >
-                  How Screening Works
-                </Link>{" "}
-                or our{" "}
-                <Link
-                  href="/guidelines/candidates"
-                  className="font-medium text-accent underline underline-offset-2"
-                >
-                  guidelines
+          </Tile>
+          <Tile>
+            <h2 className="display tile-title">Quick answers</h2>
+            <ul className="ticks mb-0!">
+              <li>
+                <Link href="/how-screening-works" className="link">
+                  How screening works
                 </Link>
-                .
-              </p>
-            </aside>
-          </div>
-        </section>
-      </main>
-      <SiteFooter />
-    </div>
+              </li>
+              <li>
+                <Link href="/guidelines/candidates" className="link">
+                  Rules for candidates
+                </Link>
+              </li>
+              <li>
+                <Link href="/guidelines/employers" className="link">
+                  Rules for employers
+                </Link>
+              </li>
+              <li>
+                <Link href="/guidelines/agencies" className="link">
+                  Rules for agencies
+                </Link>
+              </li>
+            </ul>
+          </Tile>
+        </div>
+      </div>
+    </PublicPage>
   );
 }

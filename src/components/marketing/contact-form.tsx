@@ -14,9 +14,9 @@ export function ContactForm() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const body = `${message}\n\n— ${name} (${email})`;
+    const body = `${message}\n\n${name} (${email})`;
     window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-      subject || "IndustryHires enquiry",
+      subject || "Vacenco enquiry",
     )}&body=${encodeURIComponent(body)}`;
   }
 
@@ -51,7 +51,7 @@ export function ContactForm() {
       <Field
         label="Message"
         htmlFor="contact-message"
-        hint="Submitting opens your email app with this message ready to send."
+        hint="This opens your email app with the message ready to send."
         required
       >
         <TextArea

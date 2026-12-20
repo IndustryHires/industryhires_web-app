@@ -18,7 +18,7 @@ test.describe("Admin operations queues, moderation & directory", () => {
     // Organization verification queue
     await page.goto("/admin/organizations");
     await expect(
-      page.getByRole("table").getByText("Jhagadia Polymers Ltd"),
+      page.getByRole("table").getByText("Jhagadia Polymers Ltd").first(),
     ).toBeVisible();
     await page
       .locator("tr", { hasText: "Jhagadia Polymers Ltd" })
@@ -36,7 +36,7 @@ test.describe("Admin operations queues, moderation & directory", () => {
     // Job moderation queue
     await page.goto("/admin/jobs");
     await expect(
-      page.getByRole("table").getByText("QC Chemist — Wet Lab"),
+      page.getByRole("table").getByText("QC Chemist — Wet Lab").first(),
     ).toBeVisible();
     await page
       .locator("tr", { hasText: "QC Chemist — Wet Lab" })
@@ -50,9 +50,9 @@ test.describe("Admin operations queues, moderation & directory", () => {
 
     // Candidate discovery directory
     await page.goto("/admin/candidates");
-    await expect(page.getByRole("table").getByText("Ravi Solanki")).toBeVisible();
+    await expect(page.getByRole("table").getByText("Ravi Solanki").first()).toBeVisible();
     await page.getByLabel(/Search candidates/i).fill("Meera");
-    await expect(page.getByRole("table").getByText("Meera Chauhan")).toBeVisible();
+    await expect(page.getByRole("table").getByText("Meera Chauhan").first()).toBeVisible();
 
     // Audit logs viewer
     await page.goto("/admin/audit-logs");

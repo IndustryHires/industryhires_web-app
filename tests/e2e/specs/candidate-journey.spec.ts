@@ -62,7 +62,7 @@ test.describe("Candidate onboarding, profile, resumes & application tracking", (
 
     // Set newly uploaded resume as primary
     const newRow = page.locator("li", { hasText: "Ravi_Updated_2026.pdf" });
-    await newRow.getByRole("button", { name: "Set primary" }).click();
+    await newRow.getByRole("button", { name: "Set as main" }).click();
     await expect(page.getByText("Primary resume updated.")).toBeVisible();
 
     // Delete the new resume via ConfirmDialog

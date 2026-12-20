@@ -1,5 +1,5 @@
-/* Minimal IndustryHires service worker: caches the app shell and serves it when offline. */
-const CACHE = "industryhires-shell-v1";
+/* Minimal Vacenco service worker: caches the app shell and serves it when offline. */
+const CACHE = "vacenco-shell-v1";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

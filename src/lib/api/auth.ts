@@ -14,9 +14,12 @@ type LoginResult = {
 };
 
 export async function login(email: string, password: string) {
+  // The API refuses a login without a CSRF token, and a visitor does not have one yet.
+  const { csrfToken } = await apiData<{ csrfToken: string }>("/auth/csrf");
   const data = await apiData<LoginResult>("/auth/login", {
     method: "POST",
     body: { email, password },
+    csrfToken,
   });
   const session: AuthSessionPayload = {
     accessToken: data.accessToken,
@@ -35,17 +38,17 @@ export async function registerCandidate(input: RegisterCandidateInput) {
 }
 
 export async function registerCompany(input: RegisterOrganizationInput) {
-  return apiData<{ user: ApiUser; organizationId: string }>(
-    "/auth/register/company",
-    { method: "POST", body: input },
-  );
+  return apiData<{ user: ApiUser; organizationId: string }>("/auth/register/company", {
+    method: "POST",
+    body: input,
+  });
 }
 
 export async function registerAgency(input: RegisterOrganizationInput) {
-  return apiData<{ user: ApiUser; organizationId: string }>(
-    "/auth/register/agency",
-    { method: "POST", body: input },
-  );
+  return apiData<{ user: ApiUser; organizationId: string }>("/auth/register/agency", {
+    method: "POST",
+    body: input,
+  });
 }
 
 export async function logout() {

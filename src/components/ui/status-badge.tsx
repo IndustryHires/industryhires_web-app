@@ -2,41 +2,26 @@ import { cn } from "@/lib/cn";
 
 type Tone = "neutral" | "accent" | "trust" | "warn" | "danger";
 
-const toneStyles: Record<Tone, { pill: string; dot: string }> = {
-  neutral: {
-    pill: "border-border-strong/60 bg-neutral-soft text-text-secondary",
-    dot: "bg-muted-fg",
-  },
-  accent: {
-    pill: "border-accent-graphic/35 bg-accent-soft text-accent-soft-fg",
-    dot: "bg-accent",
-  },
-  trust: {
-    pill: "border-trust/25 bg-trust-soft text-trust",
-    dot: "bg-trust",
-  },
-  warn: {
-    pill: "border-warn/30 bg-warn-soft text-warn",
-    dot: "bg-warn",
-  },
-  danger: {
-    pill: "border-danger/30 bg-danger-soft text-danger",
-    dot: "bg-danger",
-  },
+const toneStyles: Record<Tone, string> = {
+  neutral: "bg-neutral-soft text-text",
+  accent: "bg-(--ink) text-white",
+  trust: "bg-trust-soft text-trust",
+  warn: "bg-warn-soft text-warn",
+  danger: "bg-danger-soft text-danger",
 };
 
 const statusMap: Record<string, { label: string; tone: Tone }> = {
   // JobStatus
   DRAFT: { label: "Draft", tone: "neutral" },
-  PENDING_REVIEW: { label: "Pending review", tone: "warn" },
-  PUBLISHED: { label: "Published", tone: "trust" },
+  PENDING_REVIEW: { label: "Waiting for review", tone: "warn" },
+  PUBLISHED: { label: "Live", tone: "trust" },
   PAUSED: { label: "Paused", tone: "neutral" },
   CLOSED: { label: "Closed", tone: "neutral" },
   EXPIRED: { label: "Expired", tone: "neutral" },
 
   // OrganizationVerificationStatus
-  UNVERIFIED: { label: "Unverified", tone: "neutral" },
-  PENDING: { label: "Pending review", tone: "warn" },
+  UNVERIFIED: { label: "Not verified", tone: "neutral" },
+  PENDING: { label: "Waiting for review", tone: "warn" },
   VERIFIED: { label: "Verified", tone: "trust" },
 
   // ApplicationStatus
@@ -50,60 +35,64 @@ const statusMap: Record<string, { label: string; tone: Tone }> = {
 
   // InterviewStatus
   SCHEDULED: { label: "Scheduled", tone: "accent" },
-  COMPLETED: { label: "Completed", tone: "trust" },
-  CANCELLED: { label: "Cancelled", tone: "danger" },
-  NO_SHOW: { label: "No show", tone: "danger" },
+  COMPLETED: { label: "Done", tone: "trust" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  NO_SHOW: { label: "Did not attend", tone: "danger" },
 
   // HiringOutcomeStatus
   JOINED: { label: "Joined", tone: "trust" },
   OFFER_DECLINED: { label: "Offer declined", tone: "danger" },
+
+  // Deletion requests
+  APPROVED: { label: "Approved", tone: "trust" },
 
   // Shared REJECTED
   REJECTED: { label: "Rejected", tone: "danger" },
 
   // ResumeStatus
   PENDING_UPLOAD: { label: "Uploading", tone: "neutral" },
-  QUARANTINED: { label: "Quarantined", tone: "warn" },
-  READY: { label: "Ready", tone: "trust" },
+  QUARANTINED: { label: "Being checked", tone: "warn" },
+  READY: { label: "Ready to use", tone: "trust" },
 
   // Membership / User
   ACTIVE: { label: "Active", tone: "trust" },
-  INVITED: { label: "Invited", tone: "accent" },
+  INVITED: { label: "Invited", tone: "warn" },
   DISABLED: { label: "Disabled", tone: "danger" },
-  PENDING_VERIFICATION: { label: "Pending verification", tone: "warn" },
+  PENDING_VERIFICATION: { label: "Email not verified", tone: "warn" },
 
   // OrganizationType / MemberRole
   COMPANY: { label: "Company", tone: "neutral" },
-  AGENCY: { label: "Agency", tone: "accent" },
-  OWNER: { label: "Owner", tone: "accent" },
-  ADMIN: { label: "Admin", tone: "trust" },
+  AGENCY: { label: "Agency", tone: "neutral" },
+  OWNER: { label: "Owner", tone: "neutral" },
+  ADMIN: { label: "Admin", tone: "neutral" },
   RECRUITER: { label: "Recruiter", tone: "neutral" },
 };
 
+export function statusLabel(status: string) {
+  const text = status.replace(/_/g, " ").toLowerCase();
+  return statusMap[status]?.label ?? text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function StatusBadge({
   status,
+  label,
   className,
 }: {
   status: string;
+  /** Words for this place, when the usual ones would be unclear. */
+  label?: string;
   className?: string;
 }) {
-  const entry = statusMap[status] ?? {
-    label: status.replace(/_/g, " "),
-    tone: "neutral" as Tone,
-  };
-  const style = toneStyles[entry.tone];
-
   return (
     <span
       data-testid={`status-badge-${status.toLowerCase()}`}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
-        style.pill,
+        "inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold whitespace-nowrap",
+        toneStyles[statusMap[status]?.tone ?? "neutral"],
         className,
       )}
     >
-      <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", style.dot)} />
-      {entry.label}
+      {label ?? statusLabel(status)}
     </span>
   );
 }

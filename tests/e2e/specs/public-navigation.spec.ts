@@ -3,7 +3,7 @@ import { attachRuntimeGuard } from "../fixtures/auth.fixture";
 import { getSeedManifest } from "../fixtures/seed";
 
 test.describe("Public navigation, discovery & theme persistence", () => {
-  test("homepage renders hero, belts, live openings, QA states, and zero anonymous 403s", async ({
+  test("homepage renders hero, promise tile, live openings, QA states, and zero anonymous 403s", async ({
     page,
   }) => {
     const guard = attachRuntimeGuard(page);
@@ -13,9 +13,7 @@ test.describe("Public navigation, discovery & theme persistence", () => {
     });
 
     await page.goto("/");
-    await expect(
-      page.getByRole("heading", { level: 1 }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
       page.getByRole("main").getByText("Shift Supervisor — Batch Production"),
     ).toBeVisible();
@@ -50,7 +48,7 @@ test.describe("Public navigation, discovery & theme persistence", () => {
     guard.assertClean();
   });
 
-  test("job search supports keyword, belt filter, URL sync, reload persistence, and empty state", async ({
+  test("job search supports keyword, estate filter, URL sync, reload persistence, and empty state", async ({
     page,
   }) => {
     const guard = attachRuntimeGuard(page);
@@ -59,7 +57,7 @@ test.describe("Public navigation, discovery & theme persistence", () => {
     await expect(page.getByText("Shift Supervisor — Batch Production")).toBeVisible();
     await expect(page.getByText("EHS Officer — Dahej Plant")).toBeVisible();
 
-    // Filter by belt chip (Dahej)
+    // Filter by estate (Dahej)
     await page.getByRole("button", { name: "Dahej" }).click();
     await expect(page).toHaveURL(/locationId=/);
     await expect(page.getByText("EHS Officer — Dahej Plant")).toBeVisible();
@@ -70,8 +68,10 @@ test.describe("Public navigation, discovery & theme persistence", () => {
     await expect(page.getByText("EHS Officer — Dahej Plant")).toBeVisible();
 
     // Clear and test keyword search + empty result state
-    await page.getByRole("button", { name: "All belts" }).click();
-    await page.getByLabel("Search roles by title, designation, or description").fill("nonexistent-turbine-xyz");
+    await page.getByRole("button", { name: "All estates" }).click();
+    await page
+      .getByLabel("Search roles by title, designation, or description")
+      .fill("nonexistent-turbine-xyz");
     await expect(page.getByText("No matching roles found")).toBeVisible();
 
     await page.getByRole("button", { name: "Clear filters" }).click();

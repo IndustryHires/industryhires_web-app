@@ -1,47 +1,46 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { GuidelinesPage } from "@/components/marketing/guidelines-page";
 
 export const metadata: Metadata = {
   title: "Agency Guidelines",
   description:
-    "Mandate confirmation, client confidentiality, and conduct rules for recruitment agencies on IndustryHires.",
+    "Rules for recruitment agencies on Vacenco: client agreements, confidential names and how to treat candidates.",
 };
 
 export default function AgencyGuidelinesPage() {
   return (
     <GuidelinesPage
-      eyebrow="Guidelines"
-      title="Agency Guidelines"
-      intro="Rules for recruitment agencies posting roles on behalf of client companies."
+      title="Rules for agencies"
+      intro="For recruitment agencies that post jobs for client companies."
       sections={[
         {
           title: "Verify your agency",
           points: [
-            "Submit valid registration documents for admin approval before posting.",
-            "Keep your agency contact and team details accurate.",
+            "Send us valid registration documents. We must approve them before you can post.",
+            "Keep your agency’s contact details and team list correct.",
           ],
         },
         {
-          title: "Post only on confirmed mandates",
+          title: "Post only when a client has asked you",
           points: [
-            "Hold an active hiring mandate from the client company before submitting any role.",
-            "Confirm the mandate and add audit notes on every role; moderators may ask for supporting evidence.",
-            "Do not post speculative roles to collect resumes.",
+            "Have an active hiring mandate from the client company before you submit a job.",
+            "Confirm the mandate and add notes about it on every job. We may ask for proof.",
+            "Do not post jobs that do not exist just to collect resumes.",
           ],
         },
         {
-          title: "Client confidentiality",
+          title: "Confidential clients",
           points: [
-            "You may keep the client company name confidential on public listings; it remains visible to administrators for verification.",
-            "Never disclose a confidential client name to candidates before the client authorizes it.",
+            "You may hide the client’s name on the public job page. Our administrators can still see it, so they can check the job.",
+            "Do not tell candidates a confidential client’s name until the client allows it.",
           ],
         },
         {
-          title: "Candidate handling and conduct",
+          title: "Treat candidates fairly",
           points: [
-            "Use released candidate data only for the specific mandate it was released for.",
-            "Do not resell or redistribute candidate profiles or resumes.",
-            "Never charge candidates any fee for applying, placement, or shortlisting.",
+            "Use a candidate’s details only for the job they were sent to you for.",
+            "Do not sell or pass on profiles or resumes.",
+            "Never charge candidates for applying, being shortlisted or being placed.",
           ],
         },
       ]}

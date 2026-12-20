@@ -20,11 +20,11 @@ export function SheetContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#23272A]/45 backdrop-blur-[2px]" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/55" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed top-0 z-50 flex h-full w-full max-w-md flex-col border-border bg-surface text-text shadow-elevated focus:outline-none",
-          side === "right" ? "right-0 border-l" : "left-0 max-w-xs border-r",
+          "fixed top-0 z-50 flex h-full w-full max-w-md flex-col bg-white text-text [--btn-quiet:var(--bg-canvas)] focus:outline-none",
+          side === "right" ? "right-0" : "left-0 max-w-xs",
           className,
         )}
       >
@@ -34,52 +34,22 @@ export function SheetContent({
   );
 }
 
-export function SheetHeader({
-  title,
-  description,
-  inverted = false,
-}: {
-  title: string;
-  description?: string;
-  inverted?: boolean;
-}) {
+export function SheetHeader({ title, description }: { title: string; description?: string }) {
   return (
-    <div
-      className={cn(
-        "flex items-start justify-between gap-4 border-b px-5 py-4",
-        inverted ? "border-[#F2EFE9]/15" : "border-border",
-      )}
-    >
+    <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-4">
       <div className="min-w-0">
-        <DialogPrimitive.Title
-          className={cn(
-            "font-sans text-base font-semibold tracking-tight",
-            inverted ? "text-[#F2EFE9]" : "text-text",
-          )}
-        >
-          {title}
-        </DialogPrimitive.Title>
+        <DialogPrimitive.Title className="display text-2xl">{title}</DialogPrimitive.Title>
         {description && (
-          <DialogPrimitive.Description
-            className={cn(
-              "mt-0.5 text-xs",
-              inverted ? "text-[#B4BAB6]" : "text-muted-fg",
-            )}
-          >
+          <DialogPrimitive.Description className="mt-1 text-sm text-text-secondary">
             {description}
           </DialogPrimitive.Description>
         )}
       </div>
       <DialogPrimitive.Close
         aria-label="Close panel"
-        className={cn(
-          "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer",
-          inverted
-            ? "text-[#B4BAB6] hover:bg-[#F2EFE9]/10 hover:text-[#F2EFE9]"
-            : "text-muted-fg hover:bg-subtle hover:text-text",
-        )}
+        className="-mr-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-(--bg-canvas)"
       >
-        <X size={16} weight="bold" aria-hidden="true" />
+        <X size={18} weight="bold" aria-hidden="true" />
       </DialogPrimitive.Close>
     </div>
   );

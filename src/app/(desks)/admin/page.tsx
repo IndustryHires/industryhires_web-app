@@ -2,315 +2,263 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "@phosphor-icons/react";
-import { StatCard } from "@/components/ui/stat-card";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Panel, PageHeader } from "@/components/ui/page";
 import { ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
 import {
   getAdminDashboard,
+  listAdminApplications,
   listAdminAuditLogs,
   listAdminJobs,
   listAdminOrganizations,
+  listDeletionRequests,
 } from "@/lib/api/admin";
-import { formatDateTime } from "@/lib/jobs-format";
+import { formatDateTime, formatShortDate } from "@/lib/jobs-format";
+import { auditActionLabel, orgTypeLabel } from "@/lib/labels";
+import { cn } from "@/lib/cn";
+
+type QueueRow = { id: string; href: string; title: string; detail: string; date?: string };
+
+function Queue({
+  title,
+  href,
+  rows,
+  loading,
+  failed,
+  empty,
+}: {
+  title: string;
+  href: string;
+  rows: QueueRow[];
+  loading: boolean;
+  failed: boolean;
+  empty: string;
+}) {
+  return (
+    <Panel
+      title={title}
+      actions={
+        <Link href={href} className="link">
+          See all
+        </Link>
+      }
+    >
+      {loading ? (
+        <ListSkeleton rows={3} />
+      ) : failed ? (
+        <p className="text-danger">This list did not load. Refresh the page to try again.</p>
+      ) : rows.length === 0 ? (
+        <p className="text-text-secondary">{empty}</p>
+      ) : (
+        <ul className="-my-2 divide-y divide-border">
+          {rows.map((row) => (
+            <li key={row.id} className="flex items-start justify-between gap-5 py-3.5">
+              <div className="min-w-0">
+                <Link href={row.href} className="font-bold underline-offset-4 hover:underline">
+                  {row.title}
+                </Link>
+                <p className="text-sm text-text-secondary">{row.detail}</p>
+              </div>
+              {row.date && (
+                <p data-visual-mask className="shrink-0 text-sm text-muted-fg tabular-nums">
+                  {formatShortDate(row.date)}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
 
 export default function AdminDashboardPage() {
-  const dashQuery = useQuery({
+  const dash = useQuery({
     queryKey: ["admin", "dashboard"],
     queryFn: ({ signal }) => getAdminDashboard(signal),
   });
-  const pendingOrgsQuery = useQuery({
-    queryKey: ["admin", "orgs", "PENDING", 1],
+  const orgs = useQuery({
+    queryKey: ["admin", "orgs", "dashboard"],
     queryFn: ({ signal }) =>
       listAdminOrganizations("page=1&limit=5&verificationStatus=PENDING", signal),
   });
-  const pendingJobsQuery = useQuery({
-    queryKey: ["admin", "jobs", "PENDING_REVIEW", 1],
-    queryFn: ({ signal }) =>
-      listAdminJobs("page=1&limit=5&status=PENDING_REVIEW", signal),
+  const jobs = useQuery({
+    queryKey: ["admin", "jobs", "dashboard"],
+    queryFn: ({ signal }) => listAdminJobs("page=1&limit=5&status=PENDING_REVIEW", signal),
   });
-  const auditQuery = useQuery({
-    queryKey: ["admin", "audit-logs", 1],
+  const applied = useQuery({
+    queryKey: ["admin", "applications", "dashboard"],
+    queryFn: ({ signal }) => listAdminApplications("page=1&limit=5&status=APPLIED", signal),
+  });
+  const deletions = useQuery({
+    queryKey: ["admin", "deletion-requests", "dashboard"],
+    queryFn: ({ signal }) => listDeletionRequests("page=1&limit=1&status=PENDING", signal),
+  });
+  const audit = useQuery({
+    queryKey: ["admin", "audit-logs", "dashboard"],
     queryFn: ({ signal }) => listAdminAuditLogs("page=1&limit=6", signal),
   });
 
-  if (dashQuery.isLoading) return <ListSkeleton rows={3} />;
-  if (dashQuery.isError || !dashQuery.data) {
+  if (dash.isLoading) return <ListSkeleton rows={3} />;
+  if (dash.isError || !dash.data) {
     return (
       <ErrorPanel
-        message="Unable to load admin operations overview."
-        onRetry={() => dashQuery.refetch()}
+        title="Could not load the overview"
+        message="Check your connection and try again."
+        onRetry={() => dash.refetch()}
       />
     );
   }
+  const d = dash.data;
 
-  const d = dashQuery.data;
-  const pendingOrgs = pendingOrgsQuery.data?.data ?? [];
-  const pendingJobs = pendingJobsQuery.data?.data ?? [];
-  const audits = auditQuery.data?.data ?? [];
+  const work = [
+    {
+      label: "Applications to screen",
+      value: d.applicationsPendingScreening,
+      href: "/admin/screening",
+    },
+    { label: "Jobs to review", value: d.pendingJobs, href: "/admin/jobs" },
+    { label: "Organizations to verify", value: d.pendingOrgs, href: "/admin/organizations" },
+    {
+      label: "Accounts to delete",
+      value: deletions.data?.meta?.total,
+      href: "/admin/deletion-requests",
+    },
+  ];
+
+  const totals = [
+    ["Live jobs", d.totalActiveVacancies, "/admin/jobs?status=PUBLISHED"],
+    ["Applications", d.totalApplications, "/admin/screening?view=ALL"],
+    ["Shortlisted", d.shortlistedCandidates, "/admin/screening?view=SHORTLISTED"],
+    ["In interviews", d.interviewInProgress, "/admin/hiring?status=INTERVIEW"],
+    ["People hired", d.successfulHires, "/admin/hiring?status=SELECTED"],
+    ["Candidates", d.totalCandidates, "/admin/candidates", `${d.activeCandidates} active`],
+    [
+      "Companies",
+      d.totalCompanies,
+      "/admin/organizations?status=ALL&type=COMPANY",
+      `${d.verifiedCompanies} verified`,
+    ],
+    [
+      "Agencies",
+      d.totalAgencies,
+      "/admin/organizations?status=ALL&type=AGENCY",
+      `${d.verifiedAgencies} verified`,
+    ],
+  ] as const;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text">
-          Operations Overview
-        </h1>
-        <p className="mt-1 text-sm text-muted-fg">
-          Triage organization verifications, moderate new roles, screen applicants, and monitor platform audit logs.
-        </p>
-      </div>
+    <div className="space-y-3">
+      <PageHeader title="Operations overview" description="Start with what is waiting for us." />
 
-      {/* Quick links */}
-      <nav
-        aria-label="Quick links"
-        className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface p-3 shadow-card"
-      >
-        {[
-          {
-            href: "/admin/organizations",
-            label: "Org verifications",
-            count: d.pendingOrgs,
-          },
-          { href: "/admin/jobs", label: "Job moderation", count: d.pendingJobs },
-          {
-            href: "/admin/screening",
-            label: "Screening queue",
-            count: d.applicationsPendingScreening,
-          },
-          { href: "/admin/candidates", label: "Candidates" },
-          { href: "/admin/hiring", label: "Hiring feedback" },
-          { href: "/admin/deletion-requests", label: "Deletion requests" },
-        ].map((l) => (
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {work.map((item) => (
           <Link
-            key={l.href}
-            href={l.href}
-            className="inline-flex items-center gap-2 rounded-md border border-border-strong/75 bg-elevated px-3 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent hover:text-accent"
+            key={item.label}
+            href={item.href}
+            className="panel block p-5 transition-colors hover:bg-(--btn-quiet-hover)"
           >
-            {l.label}
-            {l.count != null && l.count > 0 && (
-              <span className="rounded-full bg-warn-soft px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-warn">
-                {l.count}
-              </span>
-            )}
+            <p className="font-semibold">{item.label}</p>
+            {/* Yellow marks work that is waiting. Nothing else on this page is yellow. */}
+            <p
+              className={cn(
+                "display mt-3 inline-flex h-16 min-w-16 items-center justify-center rounded-lg px-3 text-[2.75rem] leading-none tabular-nums",
+                item.value ? "bg-(--safety-yellow)" : "-ml-3 text-muted-fg",
+              )}
+            >
+              {item.value ?? "–"}
+            </p>
           </Link>
         ))}
-      </nav>
+      </div>
 
-      {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Total Candidates"
-          value={d.totalCandidates}
-          hint="Registered profiles"
-          href="/admin/candidates"
+      <div className="grid gap-3 xl:grid-cols-3">
+        <Queue
+          title="New applications"
+          href="/admin/screening"
+          loading={applied.isLoading}
+          failed={applied.isError}
+          empty="Nobody is waiting to be screened."
+          rows={(applied.data?.data ?? []).map((a) => ({
+            id: a.id,
+            href: `/admin/screening/${a.id}`,
+            title: a.candidate?.fullName ?? "Candidate",
+            detail: [a.job?.title, a.job?.organization?.name].filter(Boolean).join(", "),
+            date: a.createdAt,
+          }))}
         />
-        <StatCard
-          label="Active Candidates"
-          value={d.activeCandidates}
-          hint="Accounts in good standing"
-          tone="trust"
-          href="/admin/candidates"
-        />
-        <StatCard
-          label="Total Companies"
-          value={d.totalCompanies}
-          hint="Employer organizations"
-          href="/admin/organizations"
-        />
-        <StatCard
-          label="Verified Companies"
-          value={d.verifiedCompanies}
-          hint="Passed verification"
-          tone="trust"
-          href="/admin/organizations"
-        />
-        <StatCard
-          label="Total Agencies"
-          value={d.totalAgencies}
-          hint="Recruitment agencies"
-          href="/admin/organizations"
-        />
-        <StatCard
-          label="Verified Agencies"
-          value={d.verifiedAgencies}
-          hint="Passed verification"
-          tone="trust"
-          href="/admin/organizations"
-        />
-        <StatCard
-          label="Active Vacancies"
-          value={d.totalActiveVacancies}
-          hint="Live on public board"
-          tone="trust"
+        <Queue
+          title="Jobs to review"
           href="/admin/jobs"
+          loading={jobs.isLoading}
+          failed={jobs.isError}
+          empty="No jobs are waiting."
+          rows={(jobs.data?.data ?? []).map((j) => ({
+            id: j.id,
+            href: `/admin/jobs?open=${j.id}`,
+            title: j.title,
+            detail: [j.organization?.name, j.location?.name].filter(Boolean).join(", "),
+            date: j.updatedAt,
+          }))}
         />
-        <StatCard
-          label="Total Applications"
-          value={d.totalApplications}
-          hint="Open screening workbench"
-          tone="accent"
-          href="/admin/screening"
-        />
-        <StatCard
-          label="Pending Screening"
-          value={d.applicationsPendingScreening}
-          hint="Applied or under screening"
-          tone={d.applicationsPendingScreening > 0 ? "warn" : "neutral"}
-          href="/admin/screening"
-        />
-        <StatCard
-          label="Shortlisted"
-          value={d.shortlistedCandidates}
-          hint="Awaiting next stage"
-          tone="accent"
-          href="/admin/screening"
-        />
-        <StatCard
-          label="Interviews In Progress"
-          value={d.interviewInProgress}
-          hint="Open hiring feedback"
-          tone="accent"
-          href="/admin/hiring"
-        />
-        <StatCard
-          label="Successful Hires"
-          value={d.successfulHires}
-          hint="Selected or joined"
-          tone="trust"
-          href="/admin/hiring"
+        <Queue
+          title="Organizations to verify"
+          href="/admin/organizations"
+          loading={orgs.isLoading}
+          failed={orgs.isError}
+          empty="No organizations are waiting."
+          rows={(orgs.data?.data ?? []).map((o) => ({
+            id: o.id,
+            href: `/admin/organizations?open=${o.id}`,
+            title: o.name,
+            detail: [orgTypeLabel(o.type), o.industrialArea?.name].filter(Boolean).join(", "),
+            date: o.verifications?.[0]?.createdAt,
+          }))}
         />
       </div>
 
-      {/* Action Queues */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <h2 className="font-display text-base font-bold text-text">
-              Organizations Awaiting Verification
-            </h2>
-            <Link
-              href="/admin/organizations"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-            >
-              Review all
-              <ArrowRight size={12} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="mt-4">
-            {pendingOrgs.length === 0 ? (
-              <p className="text-xs text-muted-fg">
-                Verification queue is clear.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {pendingOrgs.map((org) => (
-                  <li
-                    key={org.id}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-text">
-                        {org.name}
-                      </p>
-                      <p className="text-xs text-muted-fg">
-                        {org.type}
-                        {org.industrialArea?.name ? ` · ${org.industrialArea.name}` : ""}
-                      </p>
-                    </div>
-                    <StatusBadge status={org.verificationStatus} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel title="The platform today">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+            {totals.map(([label, value, href, note]) => (
+              <li key={label}>
+                <Link href={href} className="group block">
+                  <span className="display block text-4xl leading-none tabular-nums">{value}</span>
+                  <span className="mt-1.5 block font-medium underline-offset-4 group-hover:underline">
+                    {label}
+                  </span>
+                  {note && <span className="block text-sm text-muted-fg">{note}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
 
-        <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <h2 className="font-display text-base font-bold text-text">
-              Jobs Pending Moderation
-            </h2>
-            <Link
-              href="/admin/jobs"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-            >
-              Moderate all
-              <ArrowRight size={12} aria-hidden="true" />
+        <Panel
+          title="Latest activity"
+          actions={
+            <Link href="/admin/audit-logs" className="link">
+              See all
             </Link>
-          </div>
-          <div className="mt-4">
-            {pendingJobs.length === 0 ? (
-              <p className="text-xs text-muted-fg">
-                Job moderation queue is clear.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {pendingJobs.map((job) => (
-                  <li
-                    key={job.id}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-text">
-                        {job.title}
-                      </p>
-                      <p className="text-xs text-muted-fg">
-                        {job.organization?.name ?? "Organization"}
-                        {job.location?.name ? ` · ${job.location.name}` : ""}
-                      </p>
-                    </div>
-                    <StatusBadge status={job.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-      </div>
-
-      {/* Recent Audit Activity */}
-      <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <h2 className="font-display text-base font-bold text-text">
-            Recent Audit Trail
-          </h2>
-          <Link
-            href="/admin/audit-logs"
-            className="text-xs font-semibold text-accent hover:underline"
-          >
-            View full log
-          </Link>
-        </div>
-        <div className="mt-4">
-          {audits.length === 0 ? (
-            <p className="text-xs text-muted-fg">No audit logs recorded yet.</p>
+          }
+        >
+          {audit.isError ? (
+            <p className="text-danger">The activity did not load.</p>
+          ) : !audit.data?.data.length ? (
+            <p className="text-text-secondary">Nothing recorded yet.</p>
           ) : (
-            <ul className="divide-y divide-border text-xs">
-              {audits.map((log) => (
-                <li
-                  key={log.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded border border-border bg-subtle px-2 py-0.5 font-mono-code text-[11px] font-medium text-text">
-                      {log.action}
-                    </span>
-                    <span className="text-text-secondary">
-                      {log.entityType}{" "}
-                      <span data-visual-mask className="font-mono-code text-muted-fg">
-                        {log.entityId.slice(0, 8)}
-                      </span>
-                    </span>
-                  </div>
-                  <time data-visual-mask className="text-muted-fg tabular-nums">
+            <ul className="-my-2 divide-y divide-border">
+              {audit.data.data.map((log) => (
+                <li key={log.id} className="py-3">
+                  <p>{auditActionLabel(log.action)}</p>
+                  <p data-visual-mask className="text-sm text-muted-fg tabular-nums">
                     {formatDateTime(log.createdAt)}
-                  </time>
+                  </p>
                 </li>
               ))}
             </ul>
           )}
-        </div>
-      </section>
+        </Panel>
+      </div>
     </div>
   );
 }
