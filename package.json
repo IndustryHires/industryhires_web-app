@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test --project=e2e --project=responsive",
     "test:a11y": "playwright test --project=a11y",
     "test:visual": "playwright test --project=visual",
