@@ -1,9 +1,9 @@
 export const duration = {
   instant: 0.08,
   micro: 0.14,
-  fast: 0.2,
-  base: 0.28,
-  slow: 0.42,
+  fast: 0.22,
+  base: 0.32,
+  slow: 0.48,
 } as const;
 
 export const ease = {
@@ -15,19 +15,19 @@ export const ease = {
 
 export const spring = {
   snappy: { type: "spring" as const, stiffness: 520, damping: 38 },
-  weighted: { type: "spring" as const, stiffness: 280, damping: 32 },
-  soft: { type: "spring" as const, stiffness: 180, damping: 28 },
+  weighted: { type: "spring" as const, stiffness: 260, damping: 30 },
+  soft: { type: "spring" as const, stiffness: 160, damping: 26 },
 };
 
 export const distance = {
   nudge: 4,
-  shift: 12,
-  rise: 20,
+  shift: 14,
+  rise: 24,
 } as const;
 
 export const stagger = {
-  item: 0.04,
-  cap: 0.32,
+  item: 0.045,
+  cap: 0.36,
 } as const;
 
 /** Cap total stagger so long lists never feel slow. */

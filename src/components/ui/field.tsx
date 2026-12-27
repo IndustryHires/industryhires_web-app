@@ -1,60 +1,108 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+"use client";
 
-type FieldProps = {
+import {
+  createContext,
+  use,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import { cn } from "@/lib/cn";
+
+const inputBase =
+  "w-full rounded-md border border-border-strong bg-white px-3.5 text-base text-text placeholder:text-muted-fg transition-colors hover:border-(--ink) focus:border-(--ink) focus:outline-none focus:ring-2 focus:ring-(--ink) aria-invalid:border-danger disabled:cursor-not-allowed disabled:border-border disabled:bg-subtle disabled:text-muted-fg";
+
+/** The id of the hint or error under a field, so screen readers read it with the input. */
+const DescribedBy = createContext<string | undefined>(undefined);
+
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  required,
+  children,
+  className,
+}: {
   label: string;
   htmlFor: string;
   hint?: string;
   error?: string;
+  required?: boolean;
   children: ReactNode;
-};
-
-export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
+  className?: string;
+}) {
+  const noteId = error ? `${htmlFor}-error` : hint ? `${htmlFor}-hint` : undefined;
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-semibold text-ink">
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      <label htmlFor={htmlFor} className="text-sm font-semibold">
         {label}
+        {required && (
+          <span className="ml-0.5 text-danger" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
-      {children}
-      {hint && !error ? <p className="text-xs text-mute">{hint}</p> : null}
-      {error ? (
-        <p className="text-xs font-medium text-danger" role="alert">
+      <DescribedBy value={noteId}>{children}</DescribedBy>
+      {hint && !error && (
+        <p id={noteId} className="text-sm text-muted-fg">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={noteId} role="alert" className="text-sm font-medium text-danger">
           {error}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }
 
-const controlClass =
-  "min-h-12 w-full rounded-[4px] border-2 border-ink bg-paper-elevated px-3 py-2.5 font-sans text-base text-ink placeholder:text-mute/80 focus-visible:outline-signal disabled:opacity-50";
-
-export function TextInput({
-  className = "",
-  ...props
-}: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`${controlClass} ${className}`} {...props} />;
-}
-
-export function TextTextarea({
-  className = "",
-  ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <textarea
-      className={`${controlClass} min-h-28 resize-y py-3 ${className}`}
-      {...props}
+    <input
+      aria-describedby={use(DescribedBy)}
+      className={cn(inputBase, "min-h-12", className)}
+      {...rest}
     />
   );
 }
 
-export function TextSelect({
-  className = "",
-  children,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement>) {
+export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
-    <select className={`${controlClass} ${className}`} {...props}>
-      {children}
-    </select>
+    <textarea
+      aria-describedby={use(DescribedBy)}
+      className={cn(inputBase, "min-h-28 py-3", className)}
+      {...rest}
+    />
+  );
+}
+
+export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      aria-describedby={use(DescribedBy)}
+      className={cn(inputBase, "min-h-12 cursor-pointer", className)}
+      {...rest}
+    />
+  );
+}
+
+/** A checkbox with its full sentence as the label. */
+export function Checkbox({
+  className,
+  children,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  return (
+    <label className={cn("flex cursor-pointer items-start gap-3 text-base", className)}>
+      <input
+        type="checkbox"
+        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-(--ink)"
+        {...rest}
+      />
+      <span className="min-w-0">{children}</span>
+    </label>
   );
 }

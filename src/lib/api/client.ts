@@ -10,12 +10,36 @@ import type { ApiEnvelope, ApiErrorBody, AuthSessionPayload } from "@/lib/api/ty
 export class ApiError extends Error {
   status: number;
   code?: string;
+  details?: unknown;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, details?: unknown) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
+}
+
+/** The API's own message when there is one, otherwise the given words. */
+export function errorText(err: unknown, otherwise: string) {
+  return err instanceof Error && err.message ? err.message : otherwise;
+}
+
+function formatApiErrorMessage(statusText: string, err: ApiErrorBody | null): string {
+  const base = err?.error?.message || err?.message || statusText || "Request failed";
+  const details = err?.error?.details;
+  if (
+    details &&
+    typeof details === "object" &&
+    "missing" in details &&
+    Array.isArray((details as { missing: unknown }).missing)
+  ) {
+    const missing = (details as { missing: unknown[] }).missing.map(String).filter(Boolean);
+    if (missing.length > 0) {
+      return `${base}: ${missing.join(", ")}`;
+    }
+  }
+  return base;
 }
 
 type RequestOptions = {
@@ -23,6 +47,8 @@ type RequestOptions = {
   body?: unknown;
   auth?: boolean;
   csrf?: boolean;
+  /** Use this token instead of the one in the session. Needed before a session exists. */
+  csrfToken?: string;
   signal?: AbortSignal;
   /** Skip one refresh retry (used by refresh itself). */
   skipRefresh?: boolean;
@@ -34,8 +60,7 @@ export async function refreshSession(): Promise<AuthSessionPayload | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       const existing = readSession();
-      const csrf =
-        existing?.csrfToken || readBrowserCookie("ih_csrf") || undefined;
+      const csrf = existing?.csrfToken || readBrowserCookie("ih_csrf") || undefined;
       const headers: Record<string, string> = {
         Accept: "application/json",
       };
@@ -72,15 +97,13 @@ export async function refreshSession(): Promise<AuthSessionPayload | null> {
   return refreshPromise;
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const {
     method = "GET",
     body,
     auth = false,
     csrf = false,
+    csrfToken,
     signal,
     skipRefresh = false,
   } = options;
@@ -97,9 +120,8 @@ export async function apiRequest<T>(
   if (auth && session?.accessToken) {
     headers.Authorization = `Bearer ${session.accessToken}`;
   }
-  if (csrf && session?.csrfToken) {
-    headers["x-csrf-token"] = session.csrfToken;
-  }
+  const csrfHeader = csrfToken ?? (csrf ? session?.csrfToken : undefined);
+  if (csrfHeader) headers["x-csrf-token"] = csrfHeader;
 
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
     method,
@@ -130,8 +152,9 @@ export async function apiRequest<T>(
     const err = json as ApiErrorBody | null;
     throw new ApiError(
       res.status,
-      err?.error?.message || err?.message || res.statusText || "Request failed",
+      formatApiErrorMessage(res.statusText, err),
       err?.error?.code,
+      err?.error?.details,
     );
   }
 
@@ -142,10 +165,47 @@ export async function apiRequest<T>(
   return { data: json } as T;
 }
 
-export async function apiData<T>(
+/** Authenticated binary download (e.g. PDF) with one refresh retry. */
+export async function apiBlob(
   path: string,
-  options?: RequestOptions,
-): Promise<T> {
+  options: { signal?: AbortSignal; skipRefresh?: boolean } = {},
+): Promise<{ blob: Blob; filename?: string }> {
+  const headers: Record<string, string> = {};
+  const session = readSession();
+  if (session?.accessToken) {
+    headers.Authorization = `Bearer ${session.accessToken}`;
+  }
+
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+    credentials: "include",
+    headers,
+    signal: options.signal,
+  });
+
+  if (res.status === 401 && !options.skipRefresh) {
+    const refreshed = await refreshSession();
+    if (refreshed) return apiBlob(path, { ...options, skipRefresh: true });
+  }
+
+  if (!res.ok) {
+    let message = res.statusText || "Download failed";
+    let code: string | undefined;
+    try {
+      const err = (await res.json()) as ApiErrorBody;
+      message = err?.error?.message || err?.message || message;
+      code = err?.error?.code;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new ApiError(res.status, message, code);
+  }
+
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return { blob: await res.blob(), filename: match?.[1] };
+}
+
+export async function apiData<T>(path: string, options?: RequestOptions): Promise<T> {
   const envelope = await apiRequest<ApiEnvelope<T>>(path, options);
   return envelope.data;
 }

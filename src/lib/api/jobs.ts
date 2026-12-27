@@ -5,9 +5,16 @@ export type JobListQuery = {
   page?: number;
   limit?: number;
   q?: string;
+  designation?: string;
   locationId?: string;
   industryId?: string;
   departmentId?: string;
+  skillId?: string;
+  qualificationId?: string;
+  experienceMin?: number;
+  experienceMax?: number;
+  salaryMin?: number;
+  salaryMax?: number;
 };
 
 function toQuery(params: Record<string, string | number | undefined>) {
@@ -47,6 +54,14 @@ export async function createOrgJob(body: Record<string, unknown>) {
   });
 }
 
+export async function updateOrgJob(jobId: string, body: Record<string, unknown>) {
+  return apiData<PublicJob>(`/organization/jobs/${jobId}`, {
+    method: "PATCH",
+    auth: true,
+    body,
+  });
+}
+
 export async function submitOrgJob(jobId: string) {
   return apiData<PublicJob>(`/organization/jobs/${jobId}/submit`, {
     method: "POST",
@@ -56,6 +71,13 @@ export async function submitOrgJob(jobId: string) {
 
 export async function pauseOrgJob(jobId: string) {
   return apiData<PublicJob>(`/organization/jobs/${jobId}/pause`, {
+    method: "POST",
+    auth: true,
+  });
+}
+
+export async function resumeOrgJob(jobId: string) {
+  return apiData<PublicJob>(`/organization/jobs/${jobId}/resume`, {
     method: "POST",
     auth: true,
   });

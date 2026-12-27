@@ -1,103 +1,65 @@
 "use client";
 
 import { Slot } from "@radix-ui/react-slot";
-import { motion, useReducedMotion } from "motion/react";
-import {
-  type MouseEventHandler,
-  type ReactNode,
-  type KeyboardEventHandler,
-  type PointerEventHandler,
-  useState,
-} from "react";
-import { spring } from "@/lib/motion";
+import type { ButtonHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "yellow" | "secondary" | "ghost" | "danger";
+type Size = "sm" | "md" | "lg";
 
-type ButtonProps = {
+const base =
+  "inline-flex items-center justify-center gap-2 rounded-full text-center font-bold transition-colors duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45 cursor-pointer whitespace-nowrap";
+
+const variants: Record<Variant, string> = {
+  primary: "bg-(--ink) text-white hover:bg-(--safety-yellow) hover:text-(--ink)",
+  yellow: "bg-(--safety-yellow) text-(--ink) hover:bg-(--ink) hover:text-white",
+  secondary: "bg-(--btn-quiet) text-text hover:bg-(--btn-quiet-hover)",
+  ghost: "bg-transparent text-text-secondary hover:bg-(--btn-quiet-hover) hover:text-text",
+  danger: "bg-danger-soft text-danger hover:bg-danger hover:text-white",
+};
+
+const sizes: Record<Size, string> = {
+  sm: "min-h-10 px-4 text-sm",
+  md: "min-h-11 px-5 text-sm",
+  lg: "min-h-12 px-6 text-base",
+};
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
+  size?: Size;
   asChild?: boolean;
-  children: ReactNode;
-  className?: string;
-  disabled?: boolean;
-  type?: "button" | "submit" | "reset";
-  onClick?: MouseEventHandler<HTMLButtonElement>;
-  onPointerDown?: PointerEventHandler<HTMLButtonElement>;
-  onPointerUp?: PointerEventHandler<HTMLButtonElement>;
-  onPointerLeave?: PointerEventHandler<HTMLButtonElement>;
-  onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
-  onKeyUp?: KeyboardEventHandler<HTMLButtonElement>;
+  loading?: boolean;
 };
-
-const variantClass: Record<Variant, string> = {
-  primary:
-    "bg-signal text-ink border-ink shadow-hard hover:bg-signal-hover focus-visible:outline-signal",
-  secondary:
-    "bg-paper-elevated text-ink border-ink shadow-hard-sm hover:bg-mist focus-visible:outline-signal",
-  ghost:
-    "bg-transparent text-ink border-transparent shadow-none hover:bg-mist/60 focus-visible:outline-signal",
-};
-
-const baseClass =
-  "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-[4px] border-2 px-5 py-3 font-sans text-base font-semibold tracking-tight transition-colors disabled:pointer-events-none disabled:opacity-45";
 
 export function Button({
   variant = "primary",
+  size = "md",
   asChild = false,
-  children,
-  className = "",
+  loading = false,
   disabled,
-  onPointerDown,
-  onPointerUp,
-  onPointerLeave,
-  onKeyDown,
-  onKeyUp,
-  onClick,
-  type = "button",
+  className = "",
+  children,
+  ...rest
 }: ButtonProps) {
-  const reduceMotion = useReducedMotion();
-  const [pressed, setPressed] = useState(false);
-  const classes = `${baseClass} ${variantClass[variant]} ${className}`;
+  const classes = cn(base, variants[variant], sizes[size], className);
 
   if (asChild) {
-    return <Slot className={classes}>{children}</Slot>;
+    return (
+      <Slot className={classes} {...rest}>
+        {children}
+      </Slot>
+    );
   }
 
   return (
-    <motion.button
-      type={type}
-      disabled={disabled}
-      className={classes}
-      animate={
-        reduceMotion
-          ? { scale: 1 }
-          : pressed
-            ? { scaleX: 1.02, scaleY: 0.97 }
-            : { scaleX: 1, scaleY: 1 }
-      }
-      transition={spring.snappy}
-      onClick={onClick}
-      onPointerDown={(e) => {
-        setPressed(true);
-        onPointerDown?.(e);
-      }}
-      onPointerUp={(e) => {
-        setPressed(false);
-        onPointerUp?.(e);
-      }}
-      onPointerLeave={(e) => {
-        setPressed(false);
-        onPointerLeave?.(e);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === " " || e.key === "Enter") setPressed(true);
-        onKeyDown?.(e);
-      }}
-      onKeyUp={(e) => {
-        setPressed(false);
-        onKeyUp?.(e);
-      }}
-    >
+    <button className={classes} disabled={disabled || loading} {...rest}>
+      {loading && (
+        <span
+          aria-hidden="true"
+          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+        />
+      )}
       {children}
-    </motion.button>
+    </button>
   );
 }

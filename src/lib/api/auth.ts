@@ -1,6 +1,11 @@
 import { apiData } from "@/lib/api/client";
 import { clearSession, writeSession } from "@/lib/api/session";
-import type { ApiUser, AuthSessionPayload } from "@/lib/api/types";
+import type {
+  ApiUser,
+  AuthSessionPayload,
+  RegisterCandidateInput,
+  RegisterOrganizationInput,
+} from "@/lib/api/types";
 
 type LoginResult = {
   accessToken: string;
@@ -9,9 +14,12 @@ type LoginResult = {
 };
 
 export async function login(email: string, password: string) {
+  // The API refuses a login without a CSRF token, and a visitor does not have one yet.
+  const { csrfToken } = await apiData<{ csrfToken: string }>("/auth/csrf");
   const data = await apiData<LoginResult>("/auth/login", {
     method: "POST",
     body: { email, password },
+    csrfToken,
   });
   const session: AuthSessionPayload = {
     accessToken: data.accessToken,
@@ -22,40 +30,25 @@ export async function login(email: string, password: string) {
   return session;
 }
 
-export async function registerCandidate(input: {
-  email: string;
-  password: string;
-  fullName: string;
-  phone?: string;
-}) {
+export async function registerCandidate(input: RegisterCandidateInput) {
   return apiData<{ user: ApiUser }>("/auth/register/candidate", {
     method: "POST",
     body: input,
   });
 }
 
-export async function registerCompany(input: {
-  email: string;
-  password: string;
-  organizationName: string;
-  phone?: string;
-}) {
-  return apiData<{ user: ApiUser; organizationId: string }>(
-    "/auth/register/company",
-    { method: "POST", body: input },
-  );
+export async function registerCompany(input: RegisterOrganizationInput) {
+  return apiData<{ user: ApiUser; organizationId: string }>("/auth/register/company", {
+    method: "POST",
+    body: input,
+  });
 }
 
-export async function registerAgency(input: {
-  email: string;
-  password: string;
-  organizationName: string;
-  phone?: string;
-}) {
-  return apiData<{ user: ApiUser; organizationId: string }>(
-    "/auth/register/agency",
-    { method: "POST", body: input },
-  );
+export async function registerAgency(input: RegisterOrganizationInput) {
+  return apiData<{ user: ApiUser; organizationId: string }>("/auth/register/agency", {
+    method: "POST",
+    body: input,
+  });
 }
 
 export async function logout() {
@@ -94,5 +87,12 @@ export async function verifyEmail(token: string) {
   return apiData<{ verified: boolean }>("/auth/email/verify", {
     method: "POST",
     body: { token },
+  });
+}
+
+export async function resendVerification(email: string) {
+  return apiData<{ sent: boolean }>("/auth/email/resend", {
+    method: "POST",
+    body: { email },
   });
 }

@@ -1,66 +1,96 @@
-"use client";
-
-import { WarningCircle, Tray } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
 
 export function EmptyPanel({
   title,
   body,
   action,
+  className,
 }: {
   title: string;
   body: string;
-  action?: React.ReactNode;
+  action?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="rounded-[4px] border-2 border-ink bg-paper-elevated p-8 shadow-hard sm:p-10">
-      <Tray size={28} weight="bold" aria-hidden />
-      <h3 className="mt-4 font-display text-2xl font-bold tracking-tight">{title}</h3>
-      <p className="mt-2 max-w-md text-mute">{body}</p>
-      {action ? <div className="mt-6">{action}</div> : null}
+    <div className={cn("panel flex flex-col items-start p-6 sm:p-8", className)}>
+      <h3 className="text-xl font-bold">{title}</h3>
+      <p className="mt-1.5 max-w-[52ch] text-text-secondary">{body}</p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export function ErrorPanel({
   title = "Something went wrong",
-  body,
+  message,
   onRetry,
+  className,
 }: {
   title?: string;
-  body: string;
+  message: string;
   onRetry?: () => void;
+  className?: string;
 }) {
   return (
-    <div
-      role="alert"
-      className="rounded-[4px] border-2 border-danger bg-paper-elevated p-8 shadow-hard sm:p-10"
-    >
-      <WarningCircle size={28} weight="bold" className="text-danger" aria-hidden />
-      <h3 className="mt-4 font-display text-2xl font-bold tracking-tight">{title}</h3>
-      <p className="mt-2 max-w-md text-mute">{body}</p>
-      {onRetry ? (
-        <Button className="mt-6" onClick={onRetry}>
+    <div role="alert" className={cn("rounded-xl bg-danger-soft p-6", className)}>
+      <h3 className="text-xl font-bold text-danger">{title}</h3>
+      <p className="mt-1 max-w-[60ch] text-text">{message}</p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-full bg-white px-5 text-sm font-bold transition-colors hover:bg-(--ink) hover:text-white"
+        >
           Try again
-        </Button>
-      ) : null}
+        </button>
+      )}
     </div>
   );
 }
 
-export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+const bar = "animate-pulse rounded-full bg-(--bg-canvas)";
+
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <ul className="grid gap-3" aria-hidden>
-      {Array.from({ length: rows }).map((_, i) => (
-        <li
-          key={i}
-          className="h-24 rounded-[4px] border-2 border-mist bg-paper-elevated p-4"
-        >
-          <div className="h-3 w-24 animate-pulse rounded-[4px] bg-mist" />
-          <div className="mt-3 h-5 w-2/3 animate-pulse rounded-[4px] bg-mist" />
-          <div className="mt-2 h-4 w-40 animate-pulse rounded-[4px] bg-mist" />
-        </li>
+    <div className="space-y-3" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="panel p-6">
+          <div className={cn(bar, "h-5 w-2/5")} />
+          <div className={cn(bar, "mt-3 h-4 w-3/5")} />
+        </div>
       ))}
-    </ul>
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
+  return (
+    <div className="panel divide-y divide-border px-6" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, r) => (
+        <div
+          key={r}
+          className="grid gap-6 py-5"
+          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+        >
+          {Array.from({ length: cols }, (_, c) => (
+            <div key={c} className={cn(bar, "h-4")} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function CardGridSkeleton({ cards = 4 }: { cards?: number }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2" role="status" aria-label="Loading">
+      {Array.from({ length: cards }, (_, i) => (
+        <div key={i} className="panel h-36 p-6">
+          <div className={cn(bar, "h-5 w-3/4")} />
+          <div className={cn(bar, "mt-3 h-4 w-1/2")} />
+        </div>
+      ))}
+    </div>
   );
 }

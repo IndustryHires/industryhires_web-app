@@ -1,87 +1,148 @@
 @import "tailwindcss";
 
-:root {
-  /* Color */
-  --paper: #eeeae4;
-  --paper-elevated: #f6f3ed;
-  --mist: #e0dcd4;
-  --ink: #1a1c1e;
-  --mute: #5c6166;
-  --signal: #d97706;
-  --signal-hover: #b45309;
-  --trust: #2f6f4e;
-  --warn: #b8860b;
-  --danger: #a33b2a;
+/* One design for the whole site: public pages and dashboards. See DESIGN.md. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
 
-  /* Shape */
-  --radius: 4px;
-  --border-w: 2px;
-  --shadow-hard: 4px 4px 0 var(--ink);
-  --shadow-hard-sm: 2px 2px 0 var(--ink);
+  /* Brand */
+  --safety-yellow: #ffc20e;
+  --ink: #111111;
+  --grid-bg: #eceef0;
+  --graphite: #0c0d0f;
 
-  /* Motion */
-  --motion-instant: 80ms;
-  --motion-micro: 140ms;
-  --motion-fast: 200ms;
-  --motion-base: 280ms;
-  --motion-slow: 420ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
-  --ease-move: cubic-bezier(0.45, 0, 0.55, 1);
-  --ease-emphasis: cubic-bezier(0.34, 1.15, 0.64, 1);
-  --motion-nudge: 4px;
-  --motion-shift: 12px;
-  --motion-rise: 20px;
-  --stagger-item: 40ms;
-  --stagger-cap: 320ms;
-  --anticipate: 70ms;
+  /* Surfaces */
+  --bg-canvas: var(--grid-bg);
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f4f5f6;
 
-  --background: var(--paper);
-  --foreground: var(--ink);
+  /* Rules */
+  --border-subtle: #dfe2e5;
+  --border-strong: #868b91;
+  --graphic-muted: #6b6f75;
+
+  /* Text */
+  --text-primary: #111111;
+  --text-secondary: #33373c;
+  --text-muted: #555a60;
+
+  /* Actions. A quiet button is white on the grey page and grey on a white panel. */
+  --cta-primary: var(--ink);
+  --cta-primary-fg: #ffffff;
+  --btn-quiet: #ffffff;
+  --btn-quiet-hover: #d9dcdf;
+  --accent: var(--ink);
+  --accent-soft: var(--grid-bg);
+
+  /* Status only */
+  --trust: #17663a;
+  --trust-soft: #e0f1e6;
+  --warn: #7a4a00;
+  --warn-soft: #fff0cc;
+  --danger: #b3201a;
+  --danger-soft: #fdeae9;
+  --neutral-soft: #e4e7ea;
+
+  --font-body: var(--font-anek);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-paper: var(--paper);
-  --color-paper-elevated: var(--paper-elevated);
-  --color-mist: var(--mist);
-  --color-ink: var(--ink);
-  --color-mute: var(--mute);
-  --color-signal: var(--signal);
-  --color-signal-hover: var(--signal-hover);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-elevated: var(--bg-elevated);
+  --color-border: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-muted-fg: var(--text-muted);
+
+  --color-cta: var(--cta-primary);
+  --color-cta-fg: var(--cta-primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+
   --color-trust: var(--trust);
+  --color-trust-soft: var(--trust-soft);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-neutral-soft: var(--neutral-soft);
+
   --font-sans: var(--font-body);
-  --font-family-display: var(--font-display);
-  --radius-sm: var(--radius);
-  --radius-md: var(--radius);
-  --radius-lg: var(--radius);
+
+  /* Nothing on the site is smaller than 15px. */
+  --text-xs: 0.9375rem;
+  --text-xs--line-height: 1.3rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.45rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.7rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.7rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.9rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.75rem;
+  --text-4xl--line-height: 1.02;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}
+
+@theme {
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
 }
 
 @layer base {
   html {
-    background: var(--paper);
-    color: var(--ink);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   body {
     min-height: 100%;
-    background: var(--paper);
-    color: var(--ink);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    font-weight: 400;
+    line-height: 1.5;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--signal) 35%, transparent);
+    background: var(--safety-yellow);
     color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--signal);
-    outline-offset: 3px;
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--safety-yellow);
+  }
+
+  /* Keep focused items clear of the sticky header. */
+  :target,
+  :is(a, button, input, select, textarea):focus-visible {
+    scroll-margin-block: 6rem;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -96,24 +157,44 @@
   }
 }
 
-@layer utilities {
+@layer components {
+  /* Headlines. */
+  .display {
+    font-weight: 700;
+    font-stretch: 84%;
+    line-height: 0.98;
+    letter-spacing: -0.022em;
+  }
+
+  /* Logo, footer and menu. */
   .font-display {
-    font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+    font-weight: 800;
+    font-stretch: 78%;
+    letter-spacing: -0.005em;
   }
 
-  .shadow-hard {
-    box-shadow: var(--shadow-hard);
+  /* The white tile every dashboard section sits on. */
+  .panel {
+    --btn-quiet: var(--bg-canvas);
+    background: var(--bg-surface);
+    border-radius: var(--radius-xl);
   }
 
-  .shadow-hard-sm {
-    box-shadow: var(--shadow-hard-sm);
+  /* A grey area inside a panel. */
+  .well {
+    --btn-quiet: #ffffff;
+    background: var(--bg-subtle);
+    border-radius: var(--radius-lg);
   }
 
-  .border-ink {
-    border: var(--border-w) solid var(--ink);
+  .link {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #a9adb2;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
   }
-
-  .border-mist {
-    border: var(--border-w) solid var(--mist);
+  .link:hover {
+    text-decoration-color: currentColor;
   }
 }

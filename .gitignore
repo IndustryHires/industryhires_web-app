@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/.playwright
+/playwright-report
+/test-results
+/.lighthouseci
+/tests/e2e/.seed-manifest.json
 
 # next.js
 /.next/
