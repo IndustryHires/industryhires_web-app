@@ -1,7 +1,7 @@
 import { Facts, Panel, Tags } from "@/components/ui/page";
 import type { PublicJob } from "@/lib/api/types";
 import { employmentTypeLabel, formatShortDate, jobExperienceLabel } from "@/lib/jobs-format";
-import { genderLabel, payRange } from "@/lib/labels";
+import { departmentLabel, genderLabel, payRange } from "@/lib/labels";
 
 export function jobSkills(job: PublicJob) {
   return (job.skills ?? []).flatMap((s) => (s.skill ? [s.skill.name] : []));
@@ -28,7 +28,7 @@ export function JobRecord({ job }: { job: PublicJob }) {
           items={[
             job.designation ? { label: "Position", value: job.designation } : null,
             { label: "Estate", value: job.location?.name },
-            { label: "Department", value: job.department?.name },
+            { label: "Department", value: departmentLabel(job.department?.name) },
             { label: "Industry", value: job.industry?.name },
             { label: "Experience", value: jobExperienceLabel(job) },
             { label: "Openings", value: job.openings },

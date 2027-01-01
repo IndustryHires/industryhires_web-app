@@ -38,10 +38,9 @@ export function HiringGrid() {
         <TilePhoto src={column} alt="" sizes="(min-width: 1024px) 33vw, 50vw" position="30% 30%" />
       </Tile>
       <Tile area="trust" className="trust">
-        <h3 className="display tile-title trust-title">Every employer is checked</h3>
+        <h3 className="display tile-title trust-title">Verified Employers & Recruitment Agencies</h3>
         <p className="tile-text">
-          A company sends us its documents before it can post. We also review each job before you
-          see it.
+          Submit your company documents for verification before registration approval.
         </p>
         <Link href="/employers" className="text-link">
           How it works for employers

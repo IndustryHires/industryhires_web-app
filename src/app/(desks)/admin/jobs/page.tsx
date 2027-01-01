@@ -24,7 +24,7 @@ import {
 import { errorText } from "@/lib/api/client";
 import type { PublicJob } from "@/lib/api/types";
 import { formatShortDate } from "@/lib/jobs-format";
-import { orgTypeLabel, payRange } from "@/lib/labels";
+import { departmentLabel, orgTypeLabel, payRange } from "@/lib/labels";
 import { saveBlob } from "@/lib/save-blob";
 
 const PAGE_LIMIT = 20;
@@ -133,7 +133,7 @@ export default function AdminJobsPage() {
                 render: (job) => (
                   <>
                     <p className="text-base font-bold">{job.title}</p>
-                    {job.department?.name && <p className="text-muted-fg">{job.department.name}</p>}
+                    {job.department?.name && <p className="text-muted-fg">{departmentLabel(job.department.name)}</p>}
                   </>
                 ),
               },

@@ -9,16 +9,16 @@ import joint from "../../../public/images/plant/joint.webp";
 
 const steps = [
   {
-    title: "You apply",
-    body: "Pick a resume and agree to share it for this one job.",
+    title: "1. You Apply",
+    body: "Choose your resume and apply for a job.",
   },
   {
-    title: "We check",
-    body: "Our team looks at your plant experience, expected pay and notice period.",
+    title: "2. We Screen",
+    body: "Our AI and team review your profile and verify key details through a screening call.",
   },
   {
-    title: "You connect",
-    body: "If you fit, the employer gets your profile. Until then they cannot see it.",
+    title: "3. We Connect",
+    body: "Suitable profiles are shared with the employer or recruitment agency for interview consideration.",
   },
 ];
 
@@ -126,7 +126,7 @@ export function Screening() {
     <section ref={root} className="screening" aria-labelledby="screening-title">
       <div className="screening-stage on-dark">
         <h2 id="screening-title" className="display section-title screening-title">
-          Checked before you connect
+          Checked Before You Connect
         </h2>
         <div ref={holder} className="screening-model" aria-hidden="true">
           <Image src={joint} alt="" fill sizes="100vw" className="screening-still" />

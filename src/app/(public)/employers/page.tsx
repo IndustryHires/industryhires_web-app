@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Closing, Opening, Stages } from "@/components/marketing/blocks";
+import { Opening } from "@/components/marketing/blocks";
 import { PageMotion } from "@/components/marketing/page-motion";
 import { PublicPage } from "@/components/public-page";
 import { Tile, TilePhoto } from "@/components/tile";
-import pipes from "../../../../public/images/plant/pipes.jpg";
 import plant from "../../../../public/images/plant/plant.jpg";
 import stack from "../../../../public/images/plant/stack.jpg";
 
 export const metadata: Metadata = {
   title: "For Employers & Agencies",
   description:
-    "Hire for chemical and manufacturing plants, wherever they are. We screen every applicant and send you only the shortlist.",
+    "VACENCO helps companies and recruitment agencies find suitable industrial candidates through AI-assisted screening and our team's review.",
 };
 
 export default function EmployersPage() {
@@ -19,37 +18,42 @@ export default function EmployersPage() {
     <PublicPage>
       <PageMotion>
         <Opening
-          title="Receive screened shortlists, not hundreds of irrelevant CVs."
-          lead="We speak to the people who apply, check their plant experience, and send you the ones who fit."
-          actions={[
-            { label: "Register a company", href: "/register?role=company" },
-            { label: "Register an agency", href: "/register?role=agency" },
-          ]}
+          title="Hire Smarter. Save Time."
+          lead="Connect with screened industrial talent through VACENCO. We help companies and recruitment agencies find suitable candidates through AI-assisted screening and our team's review."
           photo={plant}
           alt="Columns and pipework at a chemical plant"
         />
 
-        <section className="cells cells-3">
+        <section className="cells cells-3 features">
           <Tile>
-            <h2 className="display tile-title">You hire for your own plant</h2>
+            <h2 className="display tile-title">For Companies</h2>
+            <p className="tile-sub">Hire the Right Talent for Your Plant.</p>
             <ul className="ticks">
-              <li>Your jobs show that your company is verified</li>
-              <li>Invite colleagues as owner, admin or recruiter</li>
-              <li>Open resumes, schedule interviews and record results</li>
+              <li>Manage single or multiple plant locations under one company account.</li>
+              <li>
+                Receive AI-screened and phone-verified candidate profiles with a screening
+                assessment report.
+              </li>
+              <li>Shortlist candidates, share interview details and contact them directly.</li>
             </ul>
-            <Link href="/companies" className="text-link">
-              More for companies
+            <Link href="/companies" className="button button-ink">
+              More for Companies
             </Link>
           </Tile>
           <Tile tone="black">
-            <h2 className="display tile-title">You hire for clients</h2>
+            <h2 className="display tile-title">For Recruitment Agencies</h2>
+            <p className="tile-sub">Find Suitable Candidates for Your Clients.</p>
             <ul className="ticks">
-              <li>Post jobs for the companies that asked you to hire</li>
-              <li>Show the client’s name or keep it private</li>
-              <li>The shortlist comes to your agency, not to the client</li>
+              <li>Manage recruitment requirements for multiple client companies.</li>
+              <li>Keep client identity confidential when required.</li>
+              <li>
+                Receive AI-screened and phone-verified candidate profiles with a screening
+                assessment report.
+              </li>
+              <li>Shortlist candidates and invite them for interviews.</li>
             </ul>
-            <Link href="/agencies" className="text-link">
-              More for agencies
+            <Link href="/agencies" className="button button-white">
+              More for Agencies
             </Link>
           </Tile>
           <Tile tone="photo" className="cells-photo">
@@ -61,34 +65,6 @@ export default function EmployersPage() {
             />
           </Tile>
         </section>
-
-        <Stages
-          title="How it works"
-          items={[
-            {
-              title: "Get verified",
-              body: "Send one document: GST certificate, factory registration or company letterhead. You do this once.",
-            },
-            {
-              title: "Post a job",
-              body: "Add skills, experience, shift and pay. You can hide the pay. We review the job before it goes live.",
-            },
-            {
-              title: "Interview",
-              body: "Open the people we send you, schedule interviews, and record who was selected and who joined.",
-            },
-          ]}
-        />
-
-        <Closing
-          title="Post your first job"
-          photo={pipes}
-          position="50% 25%"
-          actions={[
-            { label: "Register a company", href: "/register?role=company" },
-            { label: "Register an agency", href: "/register?role=agency" },
-          ]}
-        />
       </PageMotion>
     </PublicPage>
   );

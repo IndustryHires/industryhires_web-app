@@ -2,45 +2,53 @@ import type { Metadata } from "next";
 import { GuidelinesPage } from "@/components/marketing/guidelines-page";
 
 export const metadata: Metadata = {
-  title: "Agency Guidelines",
+  title: "Rules for Recruitment Agencies",
   description:
-    "Rules for recruitment agencies on Vacenco: client agreements, confidential names and how to treat candidates.",
+    "Rules for recruitment agencies on VACENCO: authorised vacancies, client confidentiality and candidate information.",
 };
 
 export default function AgencyGuidelinesPage() {
   return (
     <GuidelinesPage
-      title="Rules for agencies"
-      intro="For recruitment agencies that post jobs for client companies."
+      title="Rules for Recruitment Agencies"
+      intro="For recruitment agencies posting industrial job vacancies on behalf of client companies."
       sections={[
         {
-          title: "Verify your agency",
+          title: "Verify Your Agency",
           points: [
-            "Send us valid registration documents. We must approve them before you can post.",
-            "Keep your agency’s contact details and team list correct.",
+            "Submit valid agency registration documents during registration.",
+            "Keep agency contact details and authorised team information updated.",
           ],
         },
         {
-          title: "Post only when a client has asked you",
+          title: "Post Authorised Job Vacancies",
           points: [
-            "Have an active hiring mandate from the client company before you submit a job.",
-            "Confirm the mandate and add notes about it on every job. We may ask for proof.",
-            "Do not post jobs that do not exist just to collect resumes.",
+            "Post jobs only with an active hiring mandate from the client company.",
+            "Provide accurate job requirements and client details to VACENCO.",
+            "Do not post fake vacancies or collect resumes without genuine hiring requirements.",
           ],
         },
         {
-          title: "Confidential clients",
+          title: "Maintain Client Confidentiality",
           points: [
-            "You may hide the client’s name on the public job page. Our administrators can still see it, so they can check the job.",
-            "Do not tell candidates a confidential client’s name until the client allows it.",
+            "You may hide the client's name from candidates when required.",
+            "VACENCO Admin must have access to the actual client details.",
+            "Do not disclose confidential client information without permission.",
           ],
         },
         {
-          title: "Treat candidates fairly",
+          title: "Protect Candidate Information",
           points: [
-            "Use a candidate’s details only for the job they were sent to you for.",
-            "Do not sell or pass on profiles or resumes.",
-            "Never charge candidates for applying, being shortlisted or being placed.",
+            "Use candidate profiles and resumes only for the relevant job.",
+            "Do not sell or share candidate information with unauthorised parties.",
+            "Treat candidates professionally and fairly.",
+          ],
+        },
+        {
+          title: "Never Charge Candidates",
+          points: [
+            "Do not charge candidates for registration, applications, shortlisting or placement.",
+            "Candidate registration, job applications and shortlisting on VACENCO are free.",
           ],
         },
       ]}

@@ -4,13 +4,13 @@ import { PageMotion } from "@/components/marketing/page-motion";
 import { PublicPage } from "@/components/public-page";
 import { Tile, TilePhoto } from "@/components/tile";
 import lab from "../../../../public/images/plant/lab.jpg";
+import ladder from "../../../../public/images/plant/ladder.jpg";
 import night from "../../../../public/images/plant/night.jpg";
-import worker from "../../../../public/images/plant/worker.jpg";
 
 export const metadata: Metadata = {
   title: "For Candidates",
   description:
-    "Create one profile, add your resume and apply to checked plant jobs around the world. Your resume is shared only if you are shortlisted.",
+    "Apply for industrial jobs. Our team reviews your profile and connects suitable candidates with verified employers and recruitment agencies.",
 };
 
 export default function CandidatesPage() {
@@ -18,31 +18,34 @@ export default function CandidatesPage() {
     <PublicPage>
       <PageMotion>
         <Opening
-          title="Find plant work. Keep your resume private."
-          lead="Make one profile, apply to checked jobs, and see where every application stands."
+          title="Get Screened. Get Connected."
+          lead="Apply for industrial jobs. Our team reviews your profile and connects suitable candidates with verified employers and recruitment agencies."
           actions={[
-            { label: "Create a profile", href: "/register?role=candidate" },
+            { label: "Create Your Profile", href: "/register?role=candidate" },
             { label: "Find jobs", href: "/jobs" },
           ]}
-          photo={worker}
-          alt="A plant worker in a safety vest checks a valve on a pipe line"
-          position="40% 50%"
+          photo={ladder}
+          alt="A plant worker in a helmet, ear protection and full protective suit climbs a ladder"
+          position="40% 30%"
         />
 
         <section className="cells cells-3">
-          <TextTile title="You agree every time" wide>
-            We ask you before each application. An employer sees your resume and phone number only
-            if we shortlist you for that job.
+          <TextTile title="Your Profile, Your Consent" wide>
+            By applying for a job, you agree to VACENCO screening your profile and sharing suitable
+            applications with the relevant employer or recruitment agency.
           </TextTile>
-          <TextTile title="It costs you nothing" tone="black">
-            Vacenco never charges you to apply or to be shortlisted. If anyone asks for money,
-            tell us.
+          <TextTile title="Always Free for Candidates" tone="black">
+            Create your profile, apply for jobs and get screened at no cost. VACENCO never charges
+            candidates for job applications or shortlisting.
           </TextTile>
-          <TextTile title="Up to five resumes">
-            Keep a different resume for each kind of job. PDF, DOC or DOCX, up to 5 MB.
+          <TextTile title="Keep Your Resumes Ready">
+            Upload up to 3 resumes for different job roles. Supported formats: PDF, DOC and DOCX.
+            Maximum file size: 5 MB per resume. Select the relevant resume when applying for a job.
+            Only the selected resume is shared with the relevant employer or recruitment agency.
           </TextTile>
-          <TextTile title="Always know what is happening">
-            Your dashboard shows screening, shortlist, interview date and result.
+          <TextTile title="Track Your Application">
+            Follow your application status, screening updates, interview invitations and hiring
+            progress through your VACENCO dashboard.
           </TextTile>
           <Tile tone="photo" className="cells-photo">
             <TilePhoto src={lab} alt="" sizes="(min-width: 1024px) 33vw, 100vw" />
@@ -50,31 +53,29 @@ export default function CandidatesPage() {
         </section>
 
         <Stages
-          title="Start in three steps"
+          title="Start in Three Steps"
           items={[
             {
-              title: "Create an account",
-              body: "Use your email and phone number. Then confirm your email address.",
+              title: "Step 1 – Create Your Profile",
+              body: "Register with your email and mobile number.",
             },
             {
-              title: "Add your work",
-              body: "Tell us your experience, skills and the estates you prefer. Upload a resume.",
+              title: "Step 2 – Add Your Experience",
+              body: "Enter your skills, work experience, job preferences and upload your resume.",
             },
             {
-              title: "Apply",
-              body: "Choose a job and a resume. We review your application and tell you the result.",
+              title: "Step 3 – Apply & Get Screened",
+              body: "Apply for a job. Our team reviews your profile and may contact you for a screening call.",
             },
           ]}
         />
 
         <Closing
-          title="Ready for your next plant?"
+          title="Your Next Industrial Opportunity Starts Here."
+          lead="Create your free profile and explore industrial career opportunities across India."
           photo={night}
           position="40% 50%"
-          actions={[
-            { label: "Create a profile", href: "/register?role=candidate" },
-            { label: "Rules for candidates", href: "/guidelines/candidates" },
-          ]}
+          actions={[{ label: "Create Your Profile", href: "/register?role=candidate" }]}
         />
       </PageMotion>
     </PublicPage>

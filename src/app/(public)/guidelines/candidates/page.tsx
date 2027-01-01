@@ -9,41 +9,53 @@ export const metadata: Metadata = {
 export default function CandidateGuidelinesPage() {
   return (
     <GuidelinesPage
-      title="Rules for candidates"
-      intro="Follow these and we can review your applications faster."
+      title="Rules for Candidates"
       sections={[
         {
-          title: "Tell the truth in your profile",
+          title: "Provide Accurate Information",
           points: [
-            "Give your real experience, qualifications, skills and notice period.",
-            "Do not make up employers, job titles or certificates.",
-            "Update your profile when your job, city or availability changes.",
+            "Keep your personal, educational and professional details accurate and updated.",
+            "Do not submit fake information or documents.",
           ],
         },
         {
-          title: "Upload good resumes",
+          title: "Upload a Professional Resume",
           points: [
-            "Use PDF, DOC or DOCX files up to 5 MB. You can keep up to 5 resumes.",
-            "Upload only your own resume. We check each file before you can apply with it.",
-            "Leave out identity numbers that we do not need for screening.",
+            "Upload your latest and genuine resume.",
+            "Ensure your contact details are correct and active.",
           ],
         },
         {
-          title: "Apply with care",
+          title: "Apply for Relevant Jobs",
           points: [
-            "Apply for jobs that match your experience and that you would accept.",
-            "Read the consent text before each application. You decide when your resume is shared.",
-            "Answer screening and interview messages quickly.",
+            "Apply for positions matching your skills, qualifications and experience.",
+            "Read the job description carefully before applying.",
           ],
         },
         {
-          title: "Stay safe",
+          title: "Cooperate with Screening",
           points: [
-            "Vacenco never charges candidates to apply or to be shortlisted.",
-            "Tell us about any job or message that asks for money or bank details.",
+            "Respond to VACENCO's screening calls and messages.",
+            "Provide accurate information about your experience, salary expectations and notice period.",
+          ],
+        },
+        {
+          title: "Interview Process",
+          points: [
+            "If shortlisted, check your interview invitation and confirm your availability.",
+            "Inform the employer if you need to reschedule or cannot attend.",
+          ],
+        },
+        {
+          title: "Stay Safe",
+          points: [
+            "Registration, job applications and shortlisting on VACENCO are free.",
+            "Never pay anyone for a job or guaranteed selection.",
+            "Never share your OTP, UPI PIN or passwords.",
           ],
         },
       ]}
+      important="VACENCO does not guarantee interviews or employment. Final hiring decisions are made by the employer or recruitment agency."
     />
   );
 }

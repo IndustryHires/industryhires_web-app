@@ -9,7 +9,7 @@ export function LegalPage({
   footnote,
 }: {
   title: string;
-  intro: string;
+  intro?: ReactNode;
   sections: { title: string; body: ReactNode }[];
   footnote?: ReactNode;
 }) {
@@ -17,7 +17,7 @@ export function LegalPage({
     <PublicPage>
       <div className="page-copy">
         <h1 className="display page-title">{title}</h1>
-        <p className="page-lead mb-0!">{intro}</p>
+        {intro && <p className="page-lead mb-0! whitespace-pre-line">{intro}</p>}
       </div>
       <div className="panel px-(--pad) py-3 lg:px-10">
         {sections.map((section, i) => (

@@ -33,7 +33,7 @@ def letters(x0, ink=INK):
     x = x0
     parts.append(f'<path d="M{x} 52 {x+22} 12 {x+44} 52H{x+33.5}L{x+22} 31 {x+10.5} 52z" fill="{ink}"/>')
     parts.append(f'<path d="M{x+22} 37.5 {x+29} 52H{x+15}z" fill="{ink}"/>')
-    x += 44 + 7
+    x += 44 - 1  # the C tucks under the slope of the A, so the name reads as one word
 
     def c_letter(x):
         cx, r = x + 20, 20 - s / 2

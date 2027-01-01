@@ -16,7 +16,7 @@ import {
   jobExperienceLabel,
   jobLocationLabel,
 } from "@/lib/jobs-format";
-import { payRange } from "@/lib/labels";
+import { departmentLabel, payRange } from "@/lib/labels";
 
 export async function generateMetadata({
   params,
@@ -194,11 +194,11 @@ async function JobDetailContent({ params }: { params: Promise<{ id: string }> })
               columns={3}
               className="gap-y-6 text-lg"
               items={[
-                { label: "Estate", value: jobLocationLabel(job) },
+                { label: "Location", value: jobLocationLabel(job) },
                 { label: "Experience", value: jobExperienceLabel(job) },
                 { label: "Type of job", value: employmentTypeLabel(job.employmentType) },
                 { label: "Shift", value: job.shift },
-                { label: "Department", value: job.department?.name },
+                { label: "Department", value: departmentLabel(job.department?.name) },
                 { label: "Industry", value: job.industry?.name },
                 job.openings != null && { label: "Openings", value: job.openings },
                 job.designation && job.designation !== job.title

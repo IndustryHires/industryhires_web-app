@@ -2,47 +2,53 @@ import type { Metadata } from "next";
 import { GuidelinesPage } from "@/components/marketing/guidelines-page";
 
 export const metadata: Metadata = {
-  title: "Employer Guidelines",
+  title: "Rules for Companies",
   description:
-    "Rules for companies on Vacenco: verification, honest job posts and how to handle candidate details.",
+    "Rules for companies on VACENCO: verification, genuine job vacancies and protecting candidate information.",
 };
 
-export default function EmployerGuidelinesPage() {
+export default function CompanyGuidelinesPage() {
   return (
     <GuidelinesPage
-      title="Rules for employers"
-      intro="For plants and companies that post jobs and receive screened candidates."
+      title="Rules for Companies"
+      intro="For companies posting industrial job vacancies and hiring through VACENCO."
       sections={[
         {
-          title: "Get verified first",
+          title: "Verify Your Company",
           points: [
-            "Send us a valid GST certificate, factory registration or company letterhead.",
-            "Keep your company details and team list up to date.",
-            "You can submit jobs for review only after your company is verified.",
+            "Submit valid company registration documents during registration.",
+            "Keep company details and authorised user information updated.",
           ],
         },
         {
-          title: "Post honest jobs",
+          title: "Post Genuine Job Vacancies",
           points: [
-            "Describe the real work, place, experience, shift and type of job.",
-            "Show the pay only if it is correct. Do not post jobs you are not hiring for.",
-            "Do not include discriminatory requirements, except where the law allows it and you explain why.",
-            "Close or pause jobs that are filled or on hold.",
+            "Provide accurate job descriptions, salary, location and experience requirements.",
+            "Do not post fake, misleading or discriminatory vacancies.",
+            "Update or close jobs when positions are filled or put on hold.",
           ],
         },
         {
-          title: "Protect candidate details",
+          title: "Protect Candidate Information",
           points: [
-            "Use contact details and resumes only to evaluate and interview people for the job they were sent for.",
-            "Do not sell, share or pass on candidate data to others.",
-            "Record interviews and results, so candidates see the correct status.",
+            "Use candidate profiles and resumes only for the relevant recruitment purpose.",
+            "Do not sell, misuse or share candidate information with unauthorised parties.",
+            "Keep internal notes confidential.",
           ],
         },
         {
-          title: "Never charge candidates",
+          title: "Follow Fair Recruitment Practices",
           points: [
-            "Do not ask candidates for fees, deposits or payments at any stage.",
-            "If you break this rule, we may remove your jobs or suspend your account.",
+            "Shortlist candidates based on relevant qualifications and experience.",
+            "Provide accurate interview dates, times and venue or online meeting details.",
+            "Treat all candidates professionally and respectfully.",
+          ],
+        },
+        {
+          title: "Never Charge Candidates",
+          points: [
+            "Do not ask candidates for registration fees, deposits or recruitment payments.",
+            "Candidate registration, job applications and shortlisting on VACENCO are free.",
           ],
         },
       ]}

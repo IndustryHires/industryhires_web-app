@@ -28,7 +28,7 @@ import {
 import type { ApplicationDto, ScreeningDto } from "@/lib/api/applications";
 import { errorText } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/jobs-format";
-import { noticeLabel, payRange, rupees, yearsLabel } from "@/lib/labels";
+import { departmentLabel, noticeLabel, payRange, rupees, yearsLabel } from "@/lib/labels";
 import { employmentStatusLabel, jobSearchStatusLabel } from "@/lib/profile-options";
 
 const DECISIONS = ["UNDER_SCREENING", "SHORTLISTED", "ON_HOLD", "NOT_SHORTLISTED"] as const;
@@ -208,7 +208,7 @@ function ProfilePanel({ app }: { app: ApplicationDto }) {
             yearsLabel(p?.industrialExperienceYears),
             yearsLabel(num("industrialExperienceYears")),
           ),
-          fact("Department", p?.department?.name, text("departmentName")),
+          fact("Department", departmentLabel(p?.department?.name), departmentLabel(text("departmentName"))),
           fact("Current or last company", p?.currentCompany, text("currentCompany")),
           fact("Qualification", p?.qualification?.name, text("qualificationName")),
           fact("Specialization", p?.specialization, text("specialization")),

@@ -6,7 +6,7 @@ import { PublicPage } from "@/components/public-page";
 export const metadata: Metadata = {
   title: "Find jobs in chemical and manufacturing plants",
   description:
-    "Open chemical, pharma and manufacturing jobs around the world. Every employer is checked and every job is reviewed.",
+    "Find industrial job opportunities across India’s industrial locations. Search by title, keyword or your current location.",
   alternates: { canonical: "/jobs" },
 };
 
@@ -15,10 +15,10 @@ export default function JobsPage() {
     <PublicPage>
       <Suspense
         fallback={
-          <div className="page-copy min-h-svh">
-            <h1 className="display page-title">Find jobs</h1>
-            <p className="page-lead">
-              We check every employer and read every job before you see it.
+          <div className="job-board min-h-svh">
+            <h1 className="display section-title">Find Jobs</h1>
+            <p className="board-note">
+              Find industrial job opportunities across India’s industrial locations.
             </p>
           </div>
         }

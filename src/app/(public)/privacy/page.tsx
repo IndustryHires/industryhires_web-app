@@ -5,59 +5,99 @@ import { LegalPage } from "@/components/marketing/legal-page";
 export const metadata: Metadata = {
   title: "Privacy & Consent Policy",
   description:
-    "How Vacenco collects, screens, and shares candidate profiles and resumes only after explicit consent and admin release.",
+    "How VACENCO collects, uses, shares and protects personal information throughout the recruitment process.",
 };
 
 export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy & Consent Policy"
-      intro="Effective from December 2026."
+      intro={
+        "Effective Date: January 2027\n\nVACENCO respects your privacy and is committed to protecting your personal information throughout the recruitment process."
+      }
       sections={[
         {
-          title: "Sharing your application",
+          title: "Information We Collect",
           body: (
             <p>
-              When you apply to a job, we record your consent. It allows our screening team to
-              review your application and, only if you are shortlisted, to send your profile and the
-              resume you applied with to the verified employer or agency for that job.
+              We collect information such as your name, contact details, education, work experience,
+              skills, resumes and job preferences to provide our recruitment services.
             </p>
           ),
         },
         {
-          title: "Storing your resume",
+          title: "How We Use Your Information",
           body: (
             <p>
-              Resumes and company documents are kept in private storage. To open one, a person must
-              be signed in and allowed to see it, and the download link works only for a short time.
-              We record every download in our audit log.
+              Your information is used for candidate registration, job applications, screening,
+              profile management and connecting suitable candidates with relevant employers and
+              recruitment agencies.
             </p>
           ),
         },
         {
-          title: "Keeping employers apart",
+          title: "Candidate Screening & Assessment Reports",
           body: (
             <p>
-              Employers and agencies cannot see your application until a Vacenco
-              administrator sends it to them. This is done for one application and one organization
-              at a time. Other organizations never receive your profile or resume.
+              VACENCO uses AI-assisted screening and human review to assess candidate applications.
+              Relevant screening details and Screening Assessment Reports may be shared with the
+              respective employer or recruitment agency along with suitable candidate profiles.
             </p>
           ),
         },
         {
-          title: "Managing your data",
+          title: "Sharing with Employers & Agencies",
           body: (
             <p>
-              You can change your profile and preferences, or delete resumes, at any time from{" "}
-              <Link href="/candidate/profile" className="link">
-                your profile
-              </Link>
-              . Applications you have already sent keep the details and resume you applied with, for
-              compliance and active hiring records.
+              Candidate profiles and resumes are shared only with the relevant employer or
+              recruitment agency for the applied job, with the candidate&apos;s consent. Your
+              information is not made publicly available.
+            </p>
+          ),
+        },
+        {
+          title: "Agency Candidate Database",
+          body: (
+            <p>
+              Candidates joining VACENCO through an agency invitation link may be linked to that
+              agency&apos;s candidate database with their consent. Their information is not
+              automatically shared with the agency&apos;s clients.
+            </p>
+          ),
+        },
+        {
+          title: "Data Storage & Security",
+          body: (
+            <p>
+              VACENCO uses appropriate security measures to protect personal information and
+              restrict access to authorised users. Information is retained only as required for
+              recruitment, operational and legal purposes.
+            </p>
+          ),
+        },
+        {
+          title: "Your Privacy Rights",
+          body: (
+            <p>
+              You may request access, correction or deletion of your personal information, or
+              withdraw consent where applicable, by contacting VACENCO.
+            </p>
+          ),
+        },
+        {
+          title: "Contact Us",
+          body: (
+            <p>
+              For privacy-related questions or requests, please contact VACENCO through our{" "}
+              <Link href="/contact" className="link">
+                Contact Us
+              </Link>{" "}
+              page.
             </p>
           ),
         },
       ]}
+      footnote="By using VACENCO, you acknowledge this Privacy & Consent Policy and the applicable consent requirements for your activities on the platform."
     />
   );
 }

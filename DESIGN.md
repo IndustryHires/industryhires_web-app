@@ -14,10 +14,11 @@ There are three levels, all from the same parts:
 |---|---|
 | `src/app/globals.css` | Every colour, text size and corner. `.display`, `.panel`, `.well`, `.link` |
 | `src/app/(public)/site.css` | Public tiles, buttons, headlines and page openings. Scoped to `.board` |
+| `src/app/(public)/job-board.css` | The job search and cards, on the homepage and `/jobs` |
 | `src/app/(public)/home.css` | Homepage only |
 | `src/components/ui/` | Buttons, fields, panels, tables, dialogs. Used by dashboards, forms and the job pages |
 | `src/components/public-page.tsx` | Header, content and footer for a public page |
-| `src/components/marketing/blocks.tsx` | `Opening`, `TextTile`, `Stages`, `Closing` |
+| `src/components/marketing/blocks.tsx` | `Opening`, `TextTile`, `Features`, `Stages`, `Closing` |
 | `src/lib/labels.ts` | Plain words for every code the API returns |
 
 ## Fonts
@@ -76,7 +77,7 @@ There are three levels, all from the same parts:
 ## Never use
 
 - Cream backgrounds, serif headlines or terracotta.
-- Small capitals above headings, or 01/02/03 numbering.
+- Small capitals above headings, or 01/02/03 numbering. Plain "1." is fine for real steps and rules.
 - Toy illustrations, glows, glass cards or gradient blobs. The only gradient allowed is the dark foot under text on a photo.
 - Any "SLOT" image.
 - An arrow after every link, or text joined with middle dots.
@@ -99,9 +100,9 @@ The Vacenco logo, in one colour: black on light backgrounds, white on dark. The 
 
 Pace: big, calm, big, medium, quiet end.
 
-1. **Opening.** Headline and a working search on the left, the tilted grid on the right. *On scroll:* the search clears out and the grid swings flat to fill the screen: worker photo, number of open jobs, estates with real counts, create a profile.
-2. **Job board. White, calm.** No animation: the rows are simply there. Choosing an estate moves its jobs to the top at once and greys the rest.
-3. **Screening. Graphite, held for about one screen.** The steel joint closes while three steps fill in.
+1. **Opening.** Headline and a working search on the left, the tilted grid on the right. *On scroll:* the search clears out and the grid swings flat to fill the screen: plant crew photo, number of open jobs, the no-fee promise, create a profile.
+2. **Job board. White, calm.** No animation: a search box, a searchable list of locations with real counts, and up to nine job cards. Searching looks through every open job. `/jobs` uses the same search and cards, plus filters. "Use my current location" picks the closest place in the browser from the list in `src/lib/near-me.ts`; the position is never sent anywhere. The small icons on the cards are the one exception to "no icons on tiles".
+3. **Screening. Graphite, held for about one screen.** The steel joint closes while three numbered steps fill in.
 4. **Hiring grid.** Company registration over a night photo, agency registration, and how employers are checked. Tiles rise out of depth and settle.
 5. **Footer.** Plain, lined up with the grid.
 
@@ -117,7 +118,6 @@ Who animates what:
 | `gsap` with `@gsap/react` and ScrollTrigger | Everything tied to scrolling, and tiles leaning toward the pointer. Homepage: `home-motion.tsx`. Other public pages: `page-motion.tsx` |
 | `three` | Only the steel joint. Runs in a Web Worker so it can't hold up scrolling, loaded shortly before it is needed, drawn only when something changes |
 | `lenis` | Smooth wheel scrolling on the homepage, mouse and trackpad only |
-| `motion` | Job rows re-sorting, nothing else |
 
 - Never animate one element with two tools. If both are needed, nest two elements.
 - Every effect needs a purpose. After a big scene, go calm.
@@ -127,7 +127,6 @@ Who animates what:
 - Below 1024px: no held scenes, no three.js, and only a slight tilt on the first grid.
 - With `prefers-reduced-motion` or without JavaScript: all content is there and nothing is hidden or stuck. Only hide something for an animation from inside the script that will reveal it.
 - Don't put public content inside `<Suspense>` or add a `loading.tsx` above it. Next hides that HTML until JavaScript runs. Job pages are the exception, because they load on request.
-- Job rows re-sort in 300–450ms with no bounce.
 - Targets: 60fps, LCP under 2.5s, no layout shift. Lazy-load images below the hero.
 
 ## Must not break

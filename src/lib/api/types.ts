@@ -76,7 +76,7 @@ export type LocationItem = TaxonomyItem & {
 };
 
 export type TaxonomyBundle = {
-  locations: TaxonomyItem[];
+  locations: LocationItem[];
   industries: TaxonomyItem[];
   departments: TaxonomyItem[];
   skills: TaxonomyItem[];

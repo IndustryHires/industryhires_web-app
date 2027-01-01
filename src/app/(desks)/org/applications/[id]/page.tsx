@@ -25,7 +25,7 @@ import {
 } from "@/lib/api/applications";
 import { errorText } from "@/lib/api/client";
 import { formatShortDate } from "@/lib/jobs-format";
-import { noticeLabel, payRange, rupees, yearsLabel, yesNo } from "@/lib/labels";
+import { departmentLabel, noticeLabel, payRange, rupees, yearsLabel, yesNo } from "@/lib/labels";
 import { employmentStatusLabel, jobSearchStatusLabel } from "@/lib/profile-options";
 
 /** The stages from which the API lets an employer record a result. */
@@ -141,7 +141,7 @@ export default function OrgApplicationDetailPage() {
               items={[
                 { label: "Total experience", value: yearsLabel(person?.totalExperienceYears) },
                 { label: "Plant experience", value: yearsLabel(person?.industrialExperienceYears) },
-                { label: "Department", value: person?.department?.name },
+                { label: "Department", value: departmentLabel(person?.department?.name) },
                 { label: "Qualification", value: person?.qualification?.name },
                 { label: "Specialization", value: person?.specialization },
                 { label: "Current or last company", value: person?.currentCompany },

@@ -9,6 +9,16 @@ function labeler(map: Record<string, string>) {
   return (value?: string | null) => (value ? (map[value] ?? fallback(value)) : null);
 }
 
+const departmentNames: Record<string, string> = {
+  EHS: "EHS/Safety",
+  Mechanical: "Mechanical/Maintenance",
+};
+
+/** The name we show for a department. Names not listed here are shown as saved. */
+export function departmentLabel(name?: string | null) {
+  return name ? (departmentNames[name] ?? name) : null;
+}
+
 export const interviewModeLabel = labeler({
   IN_PERSON: "In person",
   PHONE: "Phone call",

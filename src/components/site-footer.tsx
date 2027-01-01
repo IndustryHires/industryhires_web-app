@@ -33,7 +33,7 @@ const footerColumns: Array<{
       { href: "/agencies", label: "For agencies" },
       { href: "/register?role=company", label: "Register a company" },
       { href: "/register?role=agency", label: "Register an agency" },
-      { href: "/guidelines/employers", label: "Rules for employers" },
+      { href: "/guidelines/employers", label: "Rules for companies" },
       { href: "/guidelines/agencies", label: "Rules for agencies" },
     ],
   },
@@ -46,9 +46,9 @@ export function SiteFooter() {
         <div className="grid gap-8 lg:grid-cols-[1.6fr_3fr]">
           <div>
             <SiteLogo />
-            <p className="mt-3 max-w-[34ch] text-base leading-relaxed">
-              Jobs in chemical and manufacturing plants worldwide. We check every employer before
-              they can post a job.
+            <p className="mt-3 text-base leading-relaxed">
+              <span className="block">Connecting Industrial Talent Across India.</span>{" "}
+              <span className="block">Verified Employers. Better Career Opportunities.</span>
             </p>
           </div>
 
