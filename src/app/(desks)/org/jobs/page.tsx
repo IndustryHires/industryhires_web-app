@@ -11,6 +11,7 @@ import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-pan
 import { listOrgJobs } from "@/lib/api/jobs";
 import type { PublicJob } from "@/lib/api/types";
 import { formatShortDate } from "@/lib/jobs-format";
+import { departmentLabel } from "@/lib/labels";
 
 const VIEWS = {
   ALL: { label: "All", statuses: null },
@@ -55,7 +56,7 @@ function JobName({ job }: { job: PublicJob }) {
       >
         {job.title}
       </Link>
-      {job.department?.name && <p className="text-muted-fg">{job.department.name}</p>}
+      {job.department?.name && <p className="text-muted-fg">{departmentLabel(job.department.name)}</p>}
     </>
   );
 }

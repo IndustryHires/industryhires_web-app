@@ -3,12 +3,12 @@ import { HeroSearch } from "@/components/home/hero-search";
 import { Tile, TilePhoto } from "@/components/tile";
 import { getHomeBoard, getHomeTaxonomies } from "@/lib/home-data";
 import type { TaxonomyItem } from "@/lib/api/types";
+import crew from "../../../public/images/plant/crew.jpg";
 import pipes from "../../../public/images/plant/pipes.jpg";
 import tower from "../../../public/images/plant/tower.jpg";
-import worker from "../../../public/images/plant/worker.jpg";
 import works from "../../../public/images/plant/works.jpg";
 
-const headline = ["Jobs in", "the world’s", "chemical", "plants"];
+const headline = ["Connecting", "Industrial", "Talent", "Worldwide."];
 
 function SearchSelect({
   id,
@@ -51,7 +51,7 @@ export async function Intro() {
             </span>
           ))}
         </h1>
-        <p className="intro-lead">We check every employer before they can post a job.</p>
+        <p className="intro-lead">Verified Employers. Trusted Industrial Opportunities.</p>
       </div>
       <HeroSearch>
         <SearchSelect
@@ -62,10 +62,10 @@ export async function Intro() {
           items={taxonomies?.departments}
         />
         <SearchSelect
-          id="hero-estate"
+          id="hero-location"
           name="locationId"
-          label="Estate"
-          all="Any estate"
+          label="Location"
+          all="Any location"
           items={taxonomies?.locations}
         />
       </HeroSearch>
@@ -82,10 +82,10 @@ export async function IntroGrid() {
       <div className="bento bento-intro" data-plane>
         <Tile area="worker" tone="photo" lift={70}>
           <TilePhoto
-            src={worker}
-            alt="A plant worker in a safety vest checks a valve on a pipe line"
+            src={crew}
+            alt="Plant workers in helmets, safety glasses and coveralls stand on a railed platform"
             sizes="(min-width: 1024px) 33vw, 100vw"
-            position="40% 50%"
+            position="50% 40%"
             eager
           />
         </Tile>
@@ -105,13 +105,11 @@ export async function IntroGrid() {
           <p className="tile-label">For job seekers</p>
           <div className="free">
             <h2 className="display free-title">
-              Free.
-              <br />
-              Always.
+              100% Free for Candidates
             </h2>
             <ul className="ticks">
-              <li>We never charge you to apply or to be shortlisted.</li>
-              <li>If anyone asks you for money or bank details, tell us.</li>
+              <li>No charges for registration or applying.</li>
+              <li>VACENCO never asks candidates to pay for job opportunities.</li>
             </ul>
             <Link href="/guidelines/candidates" className="text-link">
               Rules for candidates
@@ -139,10 +137,15 @@ export async function IntroGrid() {
           />
         </Tile>
         <Tile area="profile" lift={90}>
-          <h2 className="display tile-title">New here?</h2>
-          <p className="tile-text">
-            Create a profile once. Your resume is shared only when you agree.
-          </p>
+          <p className="profile-label">New here?</p>
+          <h2 className="display tile-title">Create Your Profile</h2>
+          <div className="tile-text">
+            <p className="font-bold">Get screened. Get noticed. Get connected.</p>
+            <p>
+              Our team reviews your profile and contacts you before sharing suitable opportunities
+              with verified employers.
+            </p>
+          </div>
           <Link href="/register?role=candidate" className="button button-ink">
             Create a profile
           </Link>

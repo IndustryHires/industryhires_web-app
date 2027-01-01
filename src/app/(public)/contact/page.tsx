@@ -54,7 +54,7 @@ export default function ContactPage() {
               </li>
               <li>
                 <Link href="/guidelines/employers" className="link">
-                  Rules for employers
+                  Rules for companies
                 </Link>
               </li>
               <li>

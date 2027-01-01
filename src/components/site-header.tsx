@@ -21,6 +21,7 @@ import { cn } from "@/lib/cn";
 const EMPLOYER_PATHS = ["/employers", "/companies", "/agencies"];
 
 const mainLinks = [
+  { href: "/", label: "Home" },
   { href: "/jobs", label: "Find jobs" },
   { href: "/employers", label: "For employers" },
 ];

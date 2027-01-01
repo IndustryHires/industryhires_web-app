@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorPanel, ListSkeleton } from "@/components/ui/state-panel";
 import { getMyApplication } from "@/lib/api/applications";
 import { formatDateTime } from "@/lib/jobs-format";
-import { orgTypeLabel } from "@/lib/labels";
+import { departmentLabel, orgTypeLabel } from "@/lib/labels";
 
 /** What each status means for the person who applied. */
 const MEANING: Record<string, string> = {
@@ -105,7 +105,7 @@ export default function CandidateApplicationDetailPage() {
                   ? { label: "Type of employer", value: orgTypeLabel(job.organization.type) }
                   : null,
                 job?.designation ? { label: "Position", value: job.designation } : null,
-                job?.department ? { label: "Department", value: job.department.name } : null,
+                job?.department ? { label: "Department", value: departmentLabel(job.department.name) } : null,
                 { label: "Estate", value: job?.location?.name },
                 {
                   label: "You applied on",

@@ -1,33 +1,58 @@
 import { listPublicJobs } from "@/lib/api/jobs";
 import { fetchTaxonomies } from "@/lib/api/taxonomy";
-import { jobSalaryLabel } from "@/lib/jobs-format";
+import type { LocationItem, PublicJob } from "@/lib/api/types";
+import { employmentTypeLabel, jobExperienceLabel, jobSalaryLabel } from "@/lib/jobs-format";
 
-/** Most jobs the homepage board lists. The rest are on /jobs. */
-const BOARD_LIMIT = 20;
+/** Most jobs the homepage board shows at once. The rest are on /jobs. */
+const BOARD_LIMIT = 9;
 
 export type BoardJob = {
   id: string;
   title: string;
-  employer: string | null;
-  estateId: string | null;
-  estate: string | null;
+  experience: string;
+  type: string;
+  location: string;
   pay: string | null;
-  shift: string | null;
-  department: BoardDepartment | null;
 };
 
-export type BoardDepartment = { id: string; name: string };
+export type BoardLocation = { id: string; name: string; count: number };
 
-export type BoardEstate = { id: string; name: string; count: number };
+export type BoardFilters = { q: string; locationId: string };
 
-export type HomeBoard = {
-  jobs: BoardJob[];
-  total: number;
-  estates: BoardEstate[];
+export type BoardResults = { jobs: BoardJob[]; total: number };
+
+export type HomeBoard = BoardResults & {
+  /** Places with open jobs, the busiest first. */
+  locations: BoardLocation[];
   fetchedAt: number;
 };
 
-/** Live jobs with real counts per estate. Runs on the server and again in the browser to stay fresh. */
+/** "Panoli, Gujarat". Falls back to the country where there is no state. */
+export function placeName(location: LocationItem) {
+  return [location.name, location.state || location.country].filter(Boolean).join(", ");
+}
+
+export function toBoardJob(job: PublicJob): BoardJob {
+  return {
+    id: job.id,
+    title: job.title,
+    experience: jobExperienceLabel(job),
+    type: employmentTypeLabel(job.employmentType),
+    location: job.location ? placeName(job.location) : "Location not given",
+    pay: jobSalaryLabel(job),
+  };
+}
+
+/** Jobs matching the search on the board, from all open jobs and not only the ones shown. */
+export async function searchBoardJobs(
+  { q, locationId }: BoardFilters,
+  signal?: AbortSignal,
+): Promise<BoardResults> {
+  const res = await listPublicJobs({ page: 1, limit: BOARD_LIMIT, q, locationId }, signal);
+  return { jobs: res.data.map(toBoardJob), total: res.meta?.total ?? res.data.length };
+}
+
+/** Live jobs with real counts per location. Runs on the server and again in the browser to stay fresh. */
 export async function fetchHomeBoard(signal?: AbortSignal): Promise<HomeBoard> {
   const [jobsRes, taxonomies] = await Promise.all([
     listPublicJobs({ page: 1, limit: BOARD_LIMIT }, signal),
@@ -36,7 +61,7 @@ export async function fetchHomeBoard(signal?: AbortSignal): Promise<HomeBoard> {
   const total = jobsRes.meta?.total ?? jobsRes.data.length;
   const locations = taxonomies.locations ?? [];
 
-  // One page holds every job: count here. Otherwise ask the API for each estate's total.
+  // One page holds every job: count here. Otherwise ask the API for each location's total.
   const counts =
     total <= jobsRes.data.length
       ? locations.map((l) => jobsRes.data.filter((j) => j.location?.id === l.id).length)
@@ -49,25 +74,12 @@ export async function fetchHomeBoard(signal?: AbortSignal): Promise<HomeBoard> {
         );
 
   return {
-    jobs: jobsRes.data.map((job) => ({
-      id: job.id,
-      title: job.title,
-      employer: job.organization?.name ?? null,
-      estateId: job.location?.id ?? null,
-      estate: job.location?.name ?? null,
-      pay: jobSalaryLabel(job),
-      shift: job.shift ?? null,
-      department: job.department ? { id: job.department.id, name: job.department.name } : null,
-    })),
+    jobs: jobsRes.data.map(toBoardJob),
     total,
-    estates: locations.map((l, i) => ({ id: l.id, name: l.name, count: counts[i] })),
+    locations: locations
+      .map((l, i) => ({ id: l.id, name: placeName(l), count: counts[i] }))
+      .filter((l) => l.count > 0)
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     fetchedAt: Date.now(),
   };
-}
-
-/** Departments that have jobs on the board, so a shortcut never leads to an empty page. */
-export function boardDepartments(board: HomeBoard): BoardDepartment[] {
-  const byId = new Map<string, BoardDepartment>();
-  for (const { department } of board.jobs) if (department) byId.set(department.id, department);
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

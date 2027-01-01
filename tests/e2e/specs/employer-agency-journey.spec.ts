@@ -118,7 +118,7 @@ test.describe("Employer & Agency workflows", () => {
       );
     // Every field required for submission, so only the mandate check can block it.
     await page.getByLabel("Estate").selectOption({ label: "Panoli" });
-    await page.getByLabel("Department").selectOption({ label: "EHS" });
+    await page.getByLabel("Department").selectOption({ label: "EHS/Safety" });
     await page.getByLabel("Industry").selectOption({ label: "Specialty Chemicals" });
     await page.getByLabel("Least experience (years)").fill("5");
     await page.getByRole("group", { name: "Required job skills" })

@@ -18,8 +18,8 @@ test.describe("Visual Regression Suite (375/768/1440 x Foundry Ledger Light)", (
   const publicTargets = [
     { name: "home", url: "/", waitForText: "Shift Supervisor — Batch Production" },
     { name: "jobs", url: "/jobs", waitForText: "Shift Supervisor — Batch Production" },
-    { name: "employers", url: "/employers", waitForText: "Receive screened shortlists" },
-    { name: "how-screening-works", url: "/how-screening-works", waitForText: "Every step between applying and joining" },
+    { name: "employers", url: "/employers", waitForText: "Hire Smarter. Save Time." },
+    { name: "how-screening-works", url: "/how-screening-works", waitForText: "From application to interview" },
     { name: "login", url: "/login", waitForText: "Sign in to Vacenco" },
   ];
 

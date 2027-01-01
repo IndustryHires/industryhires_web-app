@@ -13,7 +13,7 @@ import { EmptyPanel, ErrorPanel, TableSkeleton } from "@/components/ui/state-pan
 import { listAdminCandidates, type AdminCandidateDto } from "@/lib/api/admin";
 import { getTaxonomies } from "@/lib/api/taxonomy";
 import { formatShortDate } from "@/lib/jobs-format";
-import { noticeLabel, yearsLabel } from "@/lib/labels";
+import { departmentLabel, noticeLabel, yearsLabel } from "@/lib/labels";
 import { useDebounced } from "@/lib/use-debounced";
 
 const PAGE_LIMIT = 20;
@@ -194,7 +194,7 @@ export default function AdminCandidatesPage() {
               {
                 key: "dept",
                 header: "Department",
-                render: (c) => c.department?.name ?? "Not given",
+                render: (c) => departmentLabel(c.department?.name) ?? "Not given",
               },
               {
                 key: "exp",

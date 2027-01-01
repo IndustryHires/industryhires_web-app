@@ -22,7 +22,7 @@ import { errorText } from "@/lib/api/client";
 import { getResumeDownloadUrl } from "@/lib/api/resumes";
 import { getTaxonomies } from "@/lib/api/taxonomy";
 import { formatBytes, formatDateTime } from "@/lib/jobs-format";
-import { noticeLabel, payRange, rupees, yearsLabel } from "@/lib/labels";
+import { departmentLabel, noticeLabel, payRange, rupees, yearsLabel } from "@/lib/labels";
 import { employmentStatusLabel, jobSearchStatusLabel } from "@/lib/profile-options";
 
 export default function AdminCandidateDetailPage() {
@@ -169,7 +169,7 @@ export default function AdminCandidateDetailPage() {
             items={[
               { label: "Total experience", value: yearsLabel(c.totalExperienceYears) },
               { label: "Plant experience", value: yearsLabel(c.industrialExperienceYears) },
-              { label: "Department", value: c.department?.name },
+              { label: "Department", value: departmentLabel(c.department?.name) },
               { label: "Qualification", value: c.qualification?.name },
               { label: "Specialization", value: c.specialization },
               {

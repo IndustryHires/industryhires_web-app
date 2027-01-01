@@ -173,7 +173,7 @@ function TermsAndSubmit({ loading, label }: { loading: boolean; label: string })
       <p className="text-sm text-text-secondary">
         By creating an account, you agree to our{" "}
         <Link href="/terms" className="link">
-          Terms of Use
+          Terms &amp; Conditions
         </Link>{" "}
         and{" "}
         <Link href="/privacy" className="link">

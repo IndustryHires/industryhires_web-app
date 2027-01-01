@@ -35,10 +35,10 @@ test.describe("Public navigation, discovery & theme persistence", () => {
 
     // Secondary public routes
     for (const [route, heading] of [
-      ["/employers", "Receive screened shortlists"],
-      ["/how-screening-works", "Every step between applying and joining"],
+      ["/employers", "Hire Smarter. Save Time."],
+      ["/how-screening-works", "How Screening Works"],
       ["/privacy", "Privacy & Consent Policy"],
-      ["/terms", "Terms of Use"],
+      ["/terms", "Terms & Conditions"],
     ] as const) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
@@ -48,7 +48,7 @@ test.describe("Public navigation, discovery & theme persistence", () => {
     guard.assertClean();
   });
 
-  test("job search supports keyword, estate filter, URL sync, reload persistence, and empty state", async ({
+  test("job search supports keyword, location filter, URL sync, reload persistence, and empty state", async ({
     page,
   }) => {
     const guard = attachRuntimeGuard(page);
@@ -57,8 +57,9 @@ test.describe("Public navigation, discovery & theme persistence", () => {
     await expect(page.getByText("Shift Supervisor — Batch Production")).toBeVisible();
     await expect(page.getByText("EHS Officer — Dahej Plant")).toBeVisible();
 
-    // Filter by estate (Dahej)
-    await page.getByRole("button", { name: "Dahej" }).click();
+    // Filter by location (Dahej)
+    await page.getByRole("button", { name: /^Location:/ }).click();
+    await page.getByRole("button", { name: /^Dahej/ }).click();
     await expect(page).toHaveURL(/locationId=/);
     await expect(page.getByText("EHS Officer — Dahej Plant")).toBeVisible();
     await expect(page.getByText("Shift Supervisor — Batch Production")).not.toBeVisible();
@@ -68,7 +69,8 @@ test.describe("Public navigation, discovery & theme persistence", () => {
     await expect(page.getByText("EHS Officer — Dahej Plant")).toBeVisible();
 
     // Clear and test keyword search + empty result state
-    await page.getByRole("button", { name: "All estates" }).click();
+    await page.getByRole("button", { name: /^Location:/ }).click();
+    await page.getByRole("button", { name: /^All Locations/ }).click();
     await page
       .getByLabel("Search roles by title, designation, or description")
       .fill("nonexistent-turbine-xyz");

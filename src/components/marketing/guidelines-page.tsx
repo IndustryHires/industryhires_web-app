@@ -3,12 +3,14 @@ import { LegalPage } from "@/components/marketing/legal-page";
 
 export type GuidelinesPageProps = {
   title: string;
-  intro: string;
+  intro?: string;
   sections: Array<{ title: string; points: string[] }>;
+  /** One thing everyone must know, shown under the rules. */
+  important?: string;
 };
 
 /** Rules for one group of users. Same layout as the privacy and terms pages. */
-export function GuidelinesPage({ title, intro, sections }: GuidelinesPageProps) {
+export function GuidelinesPage({ title, intro, sections, important }: GuidelinesPageProps) {
   return (
     <LegalPage
       title={title}
@@ -25,17 +27,22 @@ export function GuidelinesPage({ title, intro, sections }: GuidelinesPageProps) 
       }))}
       footnote={
         <>
-          Read these together with our{" "}
+          {important && (
+            <span className="mb-5 block">
+              <strong>Important:</strong> {important}
+            </span>
+          )}
+          Read these guidelines together with our{" "}
           <Link href="/terms" className="link">
-            terms
+            Terms &amp; Conditions
           </Link>{" "}
           and{" "}
           <Link href="/privacy" className="link">
-            privacy policy
+            Privacy Policy
           </Link>
-          . If something is not clear,{" "}
+          . For assistance,{" "}
           <Link href="/contact" className="link">
-            contact us
+            contact VACENCO
           </Link>
           .
         </>

@@ -5,6 +5,8 @@ From Unsplash, used under the Unsplash License. Converted to black and white, re
 | File | Source |
 |---|---|
 | worker.jpg | https://unsplash.com/photos/D8QERQMlfRs (Hakan Çınar) |
+| crew.jpg | https://unsplash.com/photos/zRnGYpl5bhg (Righteous Gustavo) |
+| ladder.jpg | https://unsplash.com/photos/odSjeN2wPtM (Marianna Krzakiewicz) |
 | column.jpg | https://unsplash.com/photos/KNerjdQGXKc (Danny Burke) |
 | tower.jpg | https://unsplash.com/photos/kBpODYKBkIQ (Jakub Pabis) |
 | pipes.jpg | https://unsplash.com/photos/6Es5BF1_sZ0 (Franck V.) |

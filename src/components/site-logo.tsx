@@ -2,6 +2,8 @@ import { useId } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
+/** Closes the gap after the A, so the name reads as one word. */
+const KERN = 8;
 const SWOOSH = "M2 46Q29 41.5 62 15.5 33 47 2 46z";
 
 /**
@@ -33,7 +35,7 @@ export function SiteLogo({
       )}
     >
       <svg
-        viewBox="0 4 309 58"
+        viewBox={`0 4 ${309 - KERN} 58`}
         role="img"
         aria-label="Vacenco"
         fill="currentColor"
@@ -53,12 +55,14 @@ export function SiteLogo({
         <path d={SWOOSH} />
         <path d="M47 52 69 12 91 52H80.5L69 31 57.5 52z" />
         <path d="M69 37.5 76 52H62z" />
-        <path d="M140.53 12h30v9h-21v6.5h17v9h-17v6.5h21v9h-30z" />
-        <path d="M178.53 52V12h9l20 28V12h9v40h-9L187.53 24v28z" />
-        <g fill="none" stroke="currentColor" strokeWidth="9">
-          <path d="M129.52 21.63A15.5 15.5 0 1 0 129.52 42.37" />
-          <path d="M256.05 21.63A15.5 15.5 0 1 0 256.05 42.37" />
-          <circle cx="287.06" cy="32" r="15.5" />
+        <g transform={`translate(${-KERN} 0)`}>
+          <path d="M140.53 12h30v9h-21v6.5h17v9h-17v6.5h21v9h-30z" />
+          <path d="M178.53 52V12h9l20 28V12h9v40h-9L187.53 24v28z" />
+          <g fill="none" stroke="currentColor" strokeWidth="9">
+            <path d="M129.52 21.63A15.5 15.5 0 1 0 129.52 42.37" />
+            <path d="M256.05 21.63A15.5 15.5 0 1 0 256.05 42.37" />
+            <circle cx="287.06" cy="32" r="15.5" />
+          </g>
         </g>
       </svg>
     </Link>

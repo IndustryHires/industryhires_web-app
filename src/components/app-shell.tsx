@@ -60,6 +60,7 @@ function UserAccountMenu() {
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => router.push(homePath)}>My dashboard</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/")}>Home page</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => router.push("/jobs")}>See open jobs</DropdownMenuItem>
         <DropdownMenuItem onSelect={handleLogout}>Sign out</DropdownMenuItem>
       </DropdownMenuContent>
